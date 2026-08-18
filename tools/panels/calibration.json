@@ -1,0 +1,51 @@
+{
+  "_what": "The declared baseline for the panels on index.html: what tools/scenes/calibration.json is to the picture, this is to the interface. tools/uiprobe.mjs reads it with --expect.",
+  "_why": "The four contract rules in tools/uiprobe.mjs cannot see a renamed panel. A panel that changes its name still has a role, a name, a citation and a register, so it is honest in every respect except being different, and every rule passes. Only a baseline declared outside the page catches that, which is why this file is written by hand from src/ui/panel.js and index.html rather than generated from a probe. A baseline generated from a probe agrees with whatever the page happened to say that day, which is not a check.",
+  "_maintaining": "When a panel is deliberately renamed, this file is edited in the same commit as src/ui/panel.js. If the two ever disagree without a person deciding they should, the instrument is doing its job. The values list carries id, prov and register, and deliberately not text: the numbers change every tick and the citation does not.",
+  "name": "calibration",
+  "page": "index.html",
+  "panels": [
+    {
+      "id": "country",
+      "role": "region",
+      "accessibleName": "Quandamooka Country",
+      "values": [
+        { "id": "acknowledgement", "prov": "lore-acknowledgement", "register": "known" }
+      ]
+    },
+    {
+      "id": "clock",
+      "role": "region",
+      "accessibleName": "Island clock",
+      "values": [
+        { "id": "tick", "prov": "kernel-clock-epoch", "register": "modelled" },
+        { "id": "island-time", "prov": "kernel-clock-epoch", "register": "modelled" }
+      ]
+    },
+    {
+      "id": "sun",
+      "role": "region",
+      "accessibleName": "Sun over the reference site",
+      "values": [
+        { "id": "sun-elevation", "prov": "noaa-solar-equations", "register": "modelled" },
+        { "id": "sun-azimuth", "prov": "noaa-solar-equations", "register": "modelled" },
+        { "id": "daylight", "prov": "noaa-solar-equations", "register": "modelled" },
+        { "id": "reference-site", "prov": "dunwich-standard-port", "register": "known" }
+      ]
+    },
+    {
+      "id": "tide",
+      "role": "region",
+      "accessibleName": "Tide at the standard port",
+      "values": [
+        { "id": "tide-height", "prov": "tide-table-status", "register": "modelled" }
+      ]
+    },
+    {
+      "id": "controls",
+      "role": "group",
+      "accessibleName": "Step the simulation",
+      "values": []
+    }
+  ]
+}

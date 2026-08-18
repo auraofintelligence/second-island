@@ -1,0 +1,7 @@
+{
+  "frameMs": {
+    "p99": 16.7,
+    "worst": 25
+  },
+  "note": "p99 is the shipping metric, from docs/CONTRACT.md section 6. 16.7 ms is one frame at 60 Hz, so a p99 inside it means ninety nine frames in a hundred were built inside a refresh. The worst frame is a separate line because one 25 ms stall is visible to a person and a healthy p99 hides it: the first build carried a 1160 ms worst frame for a week behind an acceptable average, and that is why tools/bench.mjs reports no average at all. What a sample is today, so nobody has to assume: the cost of building and submitting one frame on the page, measured around the draw call in ISLAND.bench in src/main.js. On the two GPU paths the GPU's own time is not in it, and the browser pane in this environment does not composite, so there is no present to present figure to compare these against yet. When there is, these two numbers are the first thing to revisit."
+}

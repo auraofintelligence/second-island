@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "second-island",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serve.mjs"],
+      "port": 4281
+    },
+    {
+      "name": "second-island-progress",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serve-progress.mjs"],
+      "port": 4282
+    }
+  ]
+}
