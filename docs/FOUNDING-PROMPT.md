@@ -239,7 +239,16 @@ are not a dataset; nothing cultural enters except through Quandamooka-led govern
 The first build's deepest value is not its code. Carry: the fact-checked data packs; the doctrine
 documents (CONTRACT, CRITIC, SCOUT, CHEERLEADER, DIRECTION, PARTICIPATION, CAPTURE-CONTRACT,
 SOURCES, HORIZON, CONNECTORS, BUILDINGS); the gate checks including the banned-token list; the tide constituents and
-solar geometry; the zero-point capture design; and this file. The first island remains running as
+solar geometry; the zero-point capture design; and this file.
+
+Carrying a doctrine document means REWRITING it for this build, in this build's voice, with the
+first build's history cited as ancestry and never worn as this repository's own. Copying a file
+verbatim and patching a disclaimer on top was tried on day one here and the owner caught it within
+the hour: a fresh repository whose doctrine opens "the critic has been doing that job well for
+thirteen waves" is lying about itself. `docs/CHEERLEADER.md` in this repository is the worked
+example of doing it right.
+
+The first island remains running as
 the reference implementation: ask both builds the same probe questions and compare answers. Where
 they disagree, one of them is wrong, and finding out which is free QA in both directions.
 
