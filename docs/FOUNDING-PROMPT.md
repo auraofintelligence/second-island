@@ -136,7 +136,7 @@ Keep the reference games as calibration for craft feel. Judge with two bars, sep
 - **Recognition, human-judged:** would a councillor recognise their own instruments; would an
   islander recognise their own street; would the owner recognise his island.
 
-The swarm protocol: builder, critic, scout. The critic hunts defects and must operate the artefact
+The swarm protocol: builder, critic, scout, cheerleader. The cheerleader reports what verifiably works to the humans, on the critic's evidence discipline, because an actor-critic loop is healthy for a build and corrosive for a lone builder, and the first build proved it: its scout reports were killed by session limits and its owner read nothing but defects for twelve days. The critic hunts defects and must operate the artefact
 with the validated instruments. The scout hunts what is latent and wonderful, because a build judged
 only by critics converges on inoffensive. Neither outranks the other. Schedule the wave's synthesis
 and playthrough agent FIRST in the budget, not last: session limits kill wave tails, and the first
