@@ -1,0 +1,50 @@
+{
+  "noaa-solar-equations": {
+    "title": "General Solar Position Calculations",
+    "publisher": "NOAA Global Monitoring Division",
+    "url_or_citation": "https://gml.noaa.gov/grad/solcalc/solareqns.PDF",
+    "retrieved": "2026-08-18",
+    "licence": "A work of the United States federal government, published by NOAA for public use. The document carries no licence statement of its own; that absence is recorded here rather than read as a grant.",
+    "notes": "Two pages. Page 1 gives the fractional year gamma, then verbatim: 'eqtime = 229.18*(0.000075 + 0.001868cos() - 0.032077sin() - 0.014615cos(2) - 0.040849sin(2))' and 'decl = 0.006918 - 0.399912cos() + 0.070257sin() - 0.006758cos(2) + 0.000907sin(2) - 0.002697cos(3) + 0.00148sin(3)', then time_offset, true solar time, hour angle, the solar zenith angle and an azimuth measured clockwise from north. Page 2 gives sunrise and sunset with the zenith set to 90.833 degrees, and solar noon. The first build implements this same document in src/systems/environment/daylight.js, src/render/layers/sky.js and src/render/layers/terrain.js, and its sky layer comment names NOAA as the source; the coefficients in that code match this document digit for digit. Retrieved and text-extracted on 18 August 2026 by the agent that wrote this file."
+  },
+  "osm-nominatim": {
+    "title": "OpenStreetMap, queried through Nominatim",
+    "publisher": "OpenStreetMap contributors",
+    "url_or_citation": "https://www.openstreetmap.org/",
+    "retrieved": "2026-08-06",
+    "licence": "Open Database Licence (ODbL). The founding prompt, section 5, requires the ODbL share-alike question to be resolved against this repository's licence before a derived pack is committed. It is not resolved. Nothing in this repository is a derived extract yet: one township coordinate is carried, and that carry is the only reason this entry exists.",
+    "notes": "Registered in the first build as the source id 'osm' in data/places.json source_registry, described there as 'OpenStreetMap via Nominatim, queried 6 August 2026'. The retrieved date here is that query date, not a date this repository queried anything."
+  },
+  "first-build-places-pack": {
+    "title": "Places pack, first build of the Minjerribah twin",
+    "publisher": "minjerribah-living-twin, the first build",
+    "url_or_citation": "minjerribah-living-twin/data/places.json, pack version 0.1.0, updated 2026-08-06, record places[] id 'dunwich' at line 42",
+    "retrieved": "2026-08-18",
+    "licence": "Same project and same owner as this repository. The upstream coordinate licence is the one recorded under osm-nominatim, and it travels with the value.",
+    "notes": "The record carries lat -27.4992, lon 153.4025, coordinate_source 'osm', coordinate_confidence 'high'. That pack defines high as 'two independent sources agree within about 50 m'. This is the coordinate this build uses for the island reference site, in preference to the uncited pair hard-coded in the first build's daylight system."
+  },
+  "first-build-daylight-system": {
+    "title": "Daylight system source file, first build of the Minjerribah twin",
+    "publisher": "minjerribah-living-twin, the first build",
+    "url_or_citation": "minjerribah-living-twin/src/systems/environment/daylight.js, lines 1 to 43",
+    "retrieved": "2026-08-18",
+    "licence": "Same project and same owner as this repository.",
+    "notes": "The solar geometry the founding prompt names as a carry. It is the NOAA model recorded under noaa-solar-equations, evaluated for a site the file gives as 27.43 degrees south, 153.45 degrees east, with a fixed UTC+10 offset. Line 4 sets LAT to -27.4283 and line 5 sets LON to 153.4517. Searching that repository for either number returns only this file and src/render/layers/terrain.js, so the pair has no citation anywhere in it, and it is about 8 km north-east of the Dunwich coordinate its own places pack holds. This build therefore carries the model and not that coordinate."
+  },
+  "first-build-tide-system": {
+    "title": "Tide system source file, first build of the Minjerribah twin",
+    "publisher": "minjerribah-living-twin, the first build",
+    "url_or_citation": "minjerribah-living-twin/src/systems/environment/tide.js, lines 14 to 37",
+    "retrieved": "2026-08-18",
+    "licence": "Same project and same owner as this repository.",
+    "notes": "Holds seven harmonic constituents and a mean level for what it calls the Dunwich standard port, plus eight local station ratios and lags. Its own comment at line 15 calls them 'Approximate constituents' and says 'Sourced values live in data/lore.json'. They do not: see first-build-data-notes. Searching that repository for the constituent speeds returns this file and nothing else. These values are recorded in this build as an unverified inheritance and are not summed by anything."
+  },
+  "first-build-data-notes": {
+    "title": "Data notes, first build of the Minjerribah twin",
+    "publisher": "minjerribah-living-twin, the first build",
+    "url_or_citation": "minjerribah-living-twin/docs/DATA-NOTES.md, section 'One error found in another file' at line 1039, finding at lines 1041 to 1043",
+    "retrieved": "2026-08-18",
+    "licence": "Same project and same owner as this repository.",
+    "notes": "The first build's own record that its tide constituents are unsourced. It reads: 'src/systems/environment/tide.js line 15 says the tidal constituent values are sourced in data/lore.json. They are not, and they should not be: they are physical, not cultural. Whoever owns the environment pack should either move the tide provenance somewhere honest or correct the comment.' The finding was recorded and, as at 18 August 2026, the comment in that file still stands. This entry is the evidence that no sourced constituent table exists to carry."
+  }
+}

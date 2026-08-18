@@ -1,0 +1,85 @@
+{
+  "pack": "tide",
+  "version": "0.1.0",
+  "about": "Water level at the Dunwich standard port on Minjerribah, Quandamooka Country. This pack is unfed. The founding prompt asks for the harmonic constituents from the official tables, not approximated from memory, and no such table has been obtained. So `constituents` is empty on purpose and the tide system reports itself unfed rather than drawing a plausible curve. The seven values the first build used are recorded under `unverified_carry` with the evidence that they are unsourced. Nothing reads that block.",
+  "reads": "The tide system reads `constituents` and `port` and nothing else in this file.",
+  "site_note": "`port` carries the island reference coordinate, and the solar system uses it too. That is a stage 0 expedient, not a design: a geography or site pack owns the island's coordinates from stage 2, and this record moves there when it exists.",
+
+  "port": {
+    "id": "dunwich-standard-port",
+    "name": "Dunwich, Minjerribah",
+    "role": "standard port for tide, and the island reference site for solar geometry",
+    "lat": -27.4992,
+    "lon": 153.4025,
+    "crs": "WGS84 decimal degrees",
+    "utcOffsetMinutes": 600,
+    "source": "first-build-places-pack",
+    "locator": "data/places.json, places[] id 'dunwich' at line 42, fields lat, lon, coordinate_source 'osm', coordinate_confidence 'high'",
+    "validFrom": "2026-08-06",
+    "validTo": null,
+    "recordedAt": "2026-08-18",
+    "recordedUntil": null,
+    "confidence": "high",
+    "register": "known",
+    "note": "validFrom is the date of the OpenStreetMap query behind the coordinate, because that is the earliest date on which this build can evidence the value was true. The township is older than the record of it; the record is not, and the two times are about the record. The upstream licence is ODbL and the share-alike question named in the founding prompt is still open: see data/_sources.json, osm-nominatim."
+  },
+
+  "datum": {
+    "value": null,
+    "unit": "m",
+    "source": "first-build-data-notes",
+    "locator": "docs/DATA-NOTES.md lines 1041 to 1043",
+    "validFrom": "2026-08-18",
+    "validTo": null,
+    "recordedAt": "2026-08-18",
+    "recordedUntil": null,
+    "confidence": "unknown",
+    "register": "modelled",
+    "note": "The chart datum and the mean level at this port are not known to this build. The first build used a mean level of 1.02 m above lowest astronomical tide with the same missing provenance as its constituents, so that figure is in unverified_carry and is not used here."
+  },
+
+  "constituents": [],
+
+  "table_status": {
+    "id": "tide-table-status",
+    "state": "not obtained",
+    "constituentCount": 0,
+    "source": "first-build-data-notes",
+    "locator": "docs/DATA-NOTES.md, section 'One error found in another file' at line 1039, finding at lines 1041 to 1043",
+    "validFrom": "2026-08-18",
+    "validTo": null,
+    "recordedAt": "2026-08-18",
+    "recordedUntil": null,
+    "confidence": "unknown",
+    "register": "modelled",
+    "note": "The official harmonic constituent table for the Dunwich standard port has not been obtained. The first build carries seven constituents whose stated source is false by its own finding, and a search of that repository for the constituent speeds returns only the one code file. A web search on 18 August 2026 for a published Dunwich constituent table returned nothing authoritative; constituent tables for Australian ports come from the National Tidal Centre and Maritime Safety Queensland and are not openly published. Until a real table lands, this pack stays empty and the tide system reports itself unfed. An empty table is an honest absence; a plausible curve would be a fabrication."
+  },
+
+  "unverified_carry": {
+    "id": "first-build-constituents",
+    "usable": false,
+    "blocking_note": "DO NOT MOVE THESE INTO `constituents`. They are recorded so the inheritance is visible and its defect is documented, not so they can be used. Replacing them with the official table is the fix; promoting them is not.",
+    "meanLevelM": 1.02,
+    "meanLevelDatum": "stated as metres above lowest astronomical tide, unverified",
+    "values": [
+      { "name": "M2", "amplitudeM": 0.63, "speedDegPerHour": 28.9841042, "phaseDeg": 216 },
+      { "name": "S2", "amplitudeM": 0.19, "speedDegPerHour": 30.0, "phaseDeg": 250 },
+      { "name": "N2", "amplitudeM": 0.13, "speedDegPerHour": 28.4397295, "phaseDeg": 196 },
+      { "name": "K1", "amplitudeM": 0.17, "speedDegPerHour": 15.0410686, "phaseDeg": 8 },
+      { "name": "O1", "amplitudeM": 0.11, "speedDegPerHour": 13.9430356, "phaseDeg": 350 },
+      { "name": "K2", "amplitudeM": 0.05, "speedDegPerHour": 30.0821373, "phaseDeg": 248 },
+      { "name": "Q1", "amplitudeM": 0.03, "speedDegPerHour": 13.3986609, "phaseDeg": 336 }
+    ],
+    "source": "first-build-tide-system",
+    "locator": "src/systems/environment/tide.js lines 16 to 25, CONSTITUENTS and MEAN_LEVEL",
+    "validFrom": "2026-08-06",
+    "validTo": null,
+    "recordedAt": "2026-08-18",
+    "recordedUntil": null,
+    "confidence": "unknown",
+    "register": "modelled",
+    "note": "validFrom is the last modification date of the file these values were read out of, which is the earliest date this build can evidence for them; it is not a claim that they became true of the island then. The file's own comment calls them approximate and points at data/lore.json for their source, which the first build's docs/DATA-NOTES.md records is not where they are. The speeds are the standard published angular speeds of those constituents and are not in doubt. The amplitudes and phase lags are the port-specific half, they are the half that has no source, and they are why the whole set is held here."
+  },
+
+  "stations_note": "The first build also carries eight local station ratios and lags, at src/systems/environment/tide.js lines 28 to 37. Its own places pack registers the source of that station list as the code file itself. They are not carried here: there is nothing to modulate while the constituent table is empty, and copying an unsourced ratio forward twice is how an approximation becomes a fact."
+}
