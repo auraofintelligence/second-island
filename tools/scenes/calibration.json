@@ -1,0 +1,134 @@
+{
+  "name": "calibration",
+  "width": 512,
+  "height": 512,
+  "background": [24, 24, 24],
+  "what": "The scene that proves the screenshot path, before there is anything on this island worth photographing. It is flat rectangles on purpose: a calibration target has to be checkable to the pixel by a program, and geometry that is drawn from published island data cannot be, because then the test would be testing the data.",
+  "contract": "This file is the agreement between whoever renders the page and whoever checks the picture. The render block below is complete enough to draw from with nothing else in hand, and tools/shot.mjs asserts exactly what the samples and movement blocks say. If the two ever disagree, this file is what both sides are wrong against.",
+  "toleranceRule": "A sample passes when every one of the three channels is within `tolerance` of `expect`. Distance is reported as the largest single channel difference, with the Euclidean distance beside it for reading. Per channel rather than Euclidean because a fault that ruins one channel and leaves two alone is a real fault and an averaged distance hides it.",
+  "whyTheseColours": "Every fixed colour here, meaning the background, the four quadrants and the plate, sits at least 160 apart from every other one in Euclidean distance and at least 40 apart in at least one channel, so a tolerance of 8 can never let one be mistaken for another. The closest pair is the red quadrant against the yellow quadrant at 160.3. No channel is 0 or 255, so clipping at either end of the 8 bit range cannot flatter a wrong value into a right one, and a half transparent draw of any of these over any other lands in between and matches none of them. The values are ordinary integers, so 8 bit rounding is not involved at all: nothing here is a fraction that has to survive being quantised. The plate is 240 rather than 255 for the same reason, and the background is 24 rather than 0 so that a frame cleared to black is a failure rather than a pass. The tick swatch is the exception and is deliberately never asserted against a fixed value: it holds blue at 128, which is at least 38 away from the blue channel of every fixed colour above, so whatever the tick is it cannot be read as one of them at a tolerance of 8.",
+  "render": {
+    "units": "Device pixels. The origin is the top left corner, x increases to the right, y increases down. Every range is half open: x from 64 to 256 covers columns 64 to 255 inclusive. Draw the steps in the order given.",
+    "opacity": "Every step is fully opaque. Nothing in this scene is blended, antialiased, filtered, gamma corrected, colour managed or scaled. The canvas is 512 by 512 device pixels, not CSS pixels: a page on a 2x display must set the backing store to 512 and not to 1024.",
+    "steps": [
+      {
+        "id": "background",
+        "shape": "fill",
+        "colour": [24, 24, 24],
+        "note": "The whole 512 by 512 frame, before anything else."
+      },
+      {
+        "id": "quadrant-top-left",
+        "shape": "rect",
+        "x": [64, 256],
+        "y": [64, 256],
+        "colour": [220, 40, 40]
+      },
+      {
+        "id": "quadrant-top-right",
+        "shape": "rect",
+        "x": [256, 448],
+        "y": [64, 256],
+        "colour": [40, 200, 90]
+      },
+      {
+        "id": "quadrant-bottom-left",
+        "shape": "rect",
+        "x": [64, 256],
+        "y": [256, 448],
+        "colour": [40, 90, 220]
+      },
+      {
+        "id": "quadrant-bottom-right",
+        "shape": "rect",
+        "x": [256, 448],
+        "y": [256, 448],
+        "colour": [230, 200, 40]
+      },
+      {
+        "id": "marker-plate",
+        "shape": "rect",
+        "x": [224, 288],
+        "y": [452, 508],
+        "colour": [240, 240, 240],
+        "note": "The plate the tick swatch sits on. It is drawn first and the swatch is drawn on top of it, leaving a border of 16 pixels left and right and 12 pixels above and below. The border is what makes the marker checkable at a fixed colour even though the swatch changes every tick."
+      },
+      {
+        "id": "tick-swatch",
+        "shape": "rect",
+        "x": [240, 272],
+        "y": [464, 496],
+        "colour": "tick-lo16-rgb",
+        "note": "The only thing in the scene that changes. Its colour is computed from the simulation tick of the frame being drawn, by the encoding below."
+      }
+    ],
+    "encodings": {
+      "tick-lo16-rgb": {
+        "red": "tick modulo 256",
+        "green": "the whole number part of tick divided by 256, modulo 256",
+        "blue": 128,
+        "alpha": 255,
+        "why": "Encoding the tick into the pixel rather than moving a marker across the frame means any two frames drawn at different ticks differ at one fixed sample point, for any tick difference from 1 to 65535. A marker that moves has to be sampled somewhere it happens to have crossed, which makes a stale frame test depend on picking lucky ticks. Blue is held at 128 because no other colour in this scene has blue anywhere near 128, so the swatch is identifiable as the swatch whatever the tick is, and tools/shot.mjs can read the tick back out of the picture and say which tick each frame was drawn at."
+      }
+    }
+  },
+  "samples": [
+    {
+      "id": "background",
+      "x": 32,
+      "y": 32,
+      "expect": [24, 24, 24],
+      "tolerance": 8,
+      "why": "The margin outside the quadrants. If this fails, the frame was cleared to the wrong colour or something is being drawn over the whole canvas."
+    },
+    {
+      "id": "quadrant-top-left",
+      "x": 160,
+      "y": 160,
+      "expect": [220, 40, 40],
+      "tolerance": 8,
+      "why": "The centre of the top left quadrant. Red, and the only colour here with red above 200 and both other channels below 50."
+    },
+    {
+      "id": "quadrant-top-right",
+      "x": 352,
+      "y": 160,
+      "expect": [40, 200, 90],
+      "tolerance": 8,
+      "why": "The centre of the top right quadrant. Green. Its nearest neighbour in the scene is the blue quadrant at a distance of 170, so a swapped quadrant is a failure and not a rounding argument."
+    },
+    {
+      "id": "quadrant-bottom-left",
+      "x": 160,
+      "y": 352,
+      "expect": [40, 90, 220],
+      "tolerance": 8,
+      "why": "The centre of the bottom left quadrant. Blue. Together with the other three this catches a frame drawn upside down or mirrored, which a single centred sample cannot."
+    },
+    {
+      "id": "quadrant-bottom-right",
+      "x": 352,
+      "y": 352,
+      "expect": [230, 200, 40],
+      "tolerance": 8,
+      "why": "The centre of the bottom right quadrant. Yellow, and the closest pair in the scene is this one against the red quadrant at a distance of 160, which is twenty times the tolerance."
+    },
+    {
+      "id": "marker-plate",
+      "x": 232,
+      "y": 480,
+      "expect": [240, 240, 240],
+      "tolerance": 8,
+      "why": "The border of the plate, to the left of the tick swatch. This is the fixed colour check that the marker was drawn at all. Without it a renderer could skip the marker entirely and only the movement check would notice, and the movement check needs two frames."
+    }
+  ],
+  "movement": [
+    {
+      "id": "tick-swatch-centre",
+      "x": 256,
+      "y": 480,
+      "encoding": "tick-lo16-rgb",
+      "why": "must differ between two ticks. The centre of the tick swatch, which is the only pixel in the scene whose colour depends on the simulation. Two frames drawn at different ticks differ here; two frames drawn at the same tick do not, and neither do two copies of one stale frame."
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>second-island, stage 0</title>
+<style>
+  :root {
+    --ink: #e8e6e1;
+    --dim: #9a978f;
+    --bg: #16181c;
+    --panel: #1d2026;
+    --line: #2c3038;
+    --yes: #7fc08a;
+    --no: #d08a7a;
+    --wait: #d0be7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1.25rem 4rem;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 62rem; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; letter-spacing: .01em; }
+  h2 { font-size: 1.05rem; margin: 2.25rem 0 .5rem; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); }
+  p { margin: .6rem 0; max-width: 46rem; }
+  .lede { color: var(--dim); margin-bottom: 1.5rem; }
+  section { border-top: 1px solid var(--line); padding-top: .25rem; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; font-size: .92rem; }
+  th, td { text-align: left; padding: .38rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; }
+  code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  code { font-size: .9em; color: #cfe3d6; }
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: .9rem 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.5; white-space: pre-wrap;
+  }
+  .state { font-weight: 600; }
+  .state.yes { color: var(--yes); }
+  .state.no { color: var(--no); }
+  .state.wait { color: var(--wait); }
+  .note { color: var(--dim); font-size: .88rem; }
+  ul { padding-left: 1.1rem; }
+  li { margin: .3rem 0; }
+  footer { margin-top: 3rem; color: var(--dim); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>second-island, stage 0</h1>
+  <p class="lede">
+    The second build of a living digital twin of Minjerribah, North Stradbroke Island, Quandamooka
+    Country. This page reports the state of the measurement instruments, which stage 0 builds and
+    proves before anything they will measure is built.
+  </p>
+
+  <p>
+    The standing rule this page is written under: <strong>"works" without a receipt is forbidden,
+    and "exists, untested" is an acceptable answer</strong>. So the tables below separate two
+    different facts. Whether a file exists is read live from disk. Whether an instrument has caught
+    a fault put there on purpose is read from <code>docs/JURISDICTION.md</code>, which is generated
+    by <code>tools/selftest.mjs</code> and does not exist until that has actually happened.
+  </p>
+
+  <section>
+    <h2>What stage 0 has proven</h2>
+    <div id="jurisdiction">
+      <p class="note">Reading <code>docs/JURISDICTION.md</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The instruments</h2>
+    <p class="note">
+      Existence and size, read from disk when this page loaded. A tick in this table means the file
+      is there. It does not mean the instrument works, and this page will not say that it does.
+    </p>
+    <div id="instruments"></div>
+  </section>
+
+  <section>
+    <h2>What the instruments are built from</h2>
+    <div id="supports"></div>
+  </section>
+
+  <section>
+    <h2>Scenes, shots and probes</h2>
+    <p class="note">
+      A scene file is the machine checkable expectation for a picture: sample points, expected
+      colours and tolerances. A shot is a PNG the page rendered offscreen and posted to the app
+      server, because the browser pane here does not reliably composite frames. A probe is the
+      page's structured report of its own interface, which a screenshot structurally cannot contain.
+    </p>
+    <div id="artefacts"></div>
+  </section>
+
+  <section>
+    <h2>Running it yourself</h2>
+    <pre>node tools/serve.mjs             the app, on port 4281
+node tools/serve-progress.mjs    this page, on port 4282
+node tools/gate.mjs              every contract rule that can execute
+node tools/check-island.mjs      18 physics checks against the running world
+node tools/shot.mjs --list       the scenes, and whether a shot exists for each</pre>
+    <p class="note">
+      This page is static. It reads two endpoints from its own server and renders what they say. It
+      runs nothing, and it cannot make anything pass.
+    </p>
+  </section>
+
+  <noscript>
+    <p class="note">
+      This page needs JavaScript to read its two endpoints. Without it, read
+      <code>docs/JURISDICTION.md</code> and <code>docs/STAGE-0.md</code> in the repository directly.
+    </p>
+  </noscript>
+
+  <footer>
+    second-island. Ports 4281 and 4282. Australian English, prices in A$.
+    The first build, minjerribah-living-twin, keeps running next door as the reference
+    implementation and is never written to from here.
+  </footer>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, kids = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else node.setAttribute(k, v);
+  }
+  for (const kid of [].concat(kids)) {
+    node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+  }
+  return node;
+}
+
+function table(head, rows) {
+  const thead = el('thead', {}, [el('tr', {}, head.map((h) => el('th', {}, h)))]);
+  const tbody = el('tbody', {}, rows.map((r) => el('tr', {}, r.map((cell) => (
+    typeof cell === 'object' && cell !== null && !(cell instanceof Node)
+      ? el('td', {}, [el('span', { class: 'state ' + cell.state }, cell.text)])
+      : el('td', {}, [cell])
+  )))));
+  return el('table', {}, [thead, tbody]);
+}
+
+function fileRows(list) {
+  return list.map((row) => [
+    row.file,
+    row.what,
+    row.exists
+      ? { state: 'yes', text: 'exists, ' + row.bytes.toLocaleString('en-AU') + ' bytes' }
+      : { state: 'no', text: 'missing' }
+  ]);
+}
+
+async function load() {
+  let stage0 = null;
+  try {
+    const res = await fetch('/__stage0', { cache: 'no-store' });
+    stage0 = await res.json();
+  } catch (err) {
+    $('instruments').appendChild(el('p', { class: 'note' },
+      'Could not read /__stage0 from this server: ' + err.message
+      + '. Start it with node tools/serve-progress.mjs.'));
+    return;
+  }
+
+  $('instruments').appendChild(table(['file', 'what it measures', 'on disk'], fileRows(stage0.instruments)));
+  $('supports').appendChild(table(['file', 'what it is', 'on disk'], fileRows(stage0.supports)));
+
+  const bundles = [
+    ['scenes', stage0.scenes, 'tools/scenes/'],
+    ['shots', stage0.shots, 'shots/'],
+    ['probes', stage0.probes, 'out/probes/']
+  ];
+  const rows = bundles.map(([name, list, where]) => [
+    where,
+    name,
+    list.length === 0
+      ? { state: 'wait', text: 'none yet' }
+      : { state: 'yes', text: list.length + ': ' + list.map((f) => f.name).join(', ') }
+  ]);
+  $('artefacts').appendChild(table(['directory', 'what', 'contents'], rows));
+}
+
+async function loadJurisdiction() {
+  const box = $('jurisdiction');
+  box.textContent = '';
+  let res;
+  try {
+    res = await fetch('/jurisdiction.md', { cache: 'no-store' });
+  } catch (err) {
+    box.appendChild(el('p', { class: 'note' }, 'Could not ask this server for the file: ' + err.message));
+    return;
+  }
+  if (res.status === 404) {
+    box.appendChild(el('p', {}, [
+      el('span', { class: 'state wait' }, 'docs/JURISDICTION.md does not exist yet. ')
+    ]));
+    box.appendChild(el('p', {}, 'That file is the fault by instrument matrix: for every fault in '
+      + 'the registry, which instrument caught it and what the failure named. It is written by '
+      + 'node tools/selftest.mjs. Until it exists, nothing on this page claims that any '
+      + 'instrument has been proven, and this repository is at stage 0.'));
+    return;
+  }
+  const text = await res.text();
+  box.appendChild(el('p', { class: 'note' },
+    'docs/JURISDICTION.md, as generated. Shown as written, not reformatted.'));
+  box.appendChild(el('pre', {}, text));
+}
+
+loadJurisdiction();
+load();
+</script>
+</body>
+</html>
