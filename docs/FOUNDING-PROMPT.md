@@ -120,6 +120,18 @@ built without touching another system it is cut too thin to build.
   personal distinction; staging areas provably sealed by asking git, not assumed sealed.
 - **Passenger and vehicle crossings are never one figure.** You can almost always get off the
   island; you cannot always get your car off. The second question is the useful one.
+- **The pipeline map is a standing document.** Every ingest lane and connector carries a row in an
+  INGEST-STATUS table: what it is, whether it exists, when it was last actually exercised, proven by
+  what, and its known gaps. "Exists, untested" is an acceptable honest answer. "Works" without a
+  receipt is forbidden. The first build's owner had to tell his own swarm the pipeline was "an
+  unknown and probably incomplete", and he was right; a pipeline nobody can see whole is a pipeline
+  nobody can trust.
+- **Humans are onboarded, not only agents.** A course is a deliverable, not an afterthought: written
+  in the owner's course philosophy (an honest worked example that teaches people to build their OWN
+  version for their own place), every instruction executed by its author before it is written,
+  verified by following it cold, and ending with a module on directing a wave, so that a second
+  human can take a shift. One person cannot crew every watch, and the course is how the studio
+  stops being one person.
 - **House rules:** Australian English, prices in A$, no em dashes anywhere including code comments
   and commit messages, no overstatement, the smaller true claim beats the bigger vague one.
 
@@ -136,7 +148,19 @@ Keep the reference games as calibration for craft feel. Judge with two bars, sep
 - **Recognition, human-judged:** would a councillor recognise their own instruments; would an
   islander recognise their own street; would the owner recognise his island.
 
-The swarm protocol: builder, critic, scout, cheerleader. The cheerleader reports what verifiably works to the humans, on the critic's evidence discipline, because an actor-critic loop is healthy for a build and corrosive for a lone builder, and the first build proved it: its scout reports were killed by session limits and its owner read nothing but defects for twelve days. The critic hunts defects and must operate the artefact
+The swarm runs four roles, and a wave that drops one of them drifts:
+
+- **Builder.** Makes the thing, verifies its own work in the running artefact before handing over.
+- **Critic.** Hunts defects with the validated instruments, holds the floor on fails, and must
+  operate the artefact rather than read about it.
+- **Scout.** Hunts what is latent and possible, under the same evidence discipline, because a build
+  judged only by critics converges on inoffensive.
+- **Cheerleader.** Reports what verifiably works, to the humans, receipts or silence, in the house
+  voice. Its ledger (WINS.md) is the standing mirror of the state-of-play document: one file keeps
+  agents honest, the other keeps the humans standing. `docs/CHEERLEADER.md` in this repository is
+  the full protocol. The first build proved the need the hard way: its scout reports were killed by
+  session limits before delivery, and its owner read nothing but defect reports for twelve days
+  while the commit log filled with wins nobody showed him. The critic hunts defects and must operate the artefact
 with the validated instruments. The scout hunts what is latent and wonderful, because a build judged
 only by critics converges on inoffensive. Neither outranks the other. Schedule the wave's synthesis
 and playthrough agent FIRST in the budget, not last: session limits kill wave tails, and the first
@@ -207,8 +231,8 @@ are not a dataset; nothing cultural enters except through Quandamooka-led govern
 ### 8. What to carry from the first island, unchanged
 
 The first build's deepest value is not its code. Carry: the fact-checked data packs; the doctrine
-documents (CONTRACT, CRITIC, SCOUT, DIRECTION, PARTICIPATION, CAPTURE-CONTRACT, SOURCES, HORIZON,
-CONNECTORS, BUILDINGS); the gate checks including the banned-token list; the tide constituents and
+documents (CONTRACT, CRITIC, SCOUT, CHEERLEADER, DIRECTION, PARTICIPATION, CAPTURE-CONTRACT,
+SOURCES, HORIZON, CONNECTORS, BUILDINGS); the gate checks including the banned-token list; the tide constituents and
 solar geometry; the zero-point capture design; and this file. The first island remains running as
 the reference implementation: ask both builds the same probe questions and compare answers. Where
 they disagree, one of them is wrong, and finding out which is free QA in both directions.
@@ -232,6 +256,9 @@ they disagree, one of them is wrong, and finding out which is free QA in both di
 | Merged passenger and vehicle ferries | The useful question, can my car get off, unanswerable | The two-crossings law |
 | Average frame rate as the metric | A 1.16 second hitch survived a week of attention | p99 or it did not happen |
 | No personal-data screen at ingest | Six named individuals and a mobile number one commit from public | Sealed staging, proven sealed |
+| The counterweight designed, never delivered | Scout reports killed by limits; the owner read only defects for twelve days | The cheerleader, cheap, first in every wave budget, reporting to the human |
+| The ingest pipeline grew lane by lane, unmapped | Its own owner called it an unknown, and was right | The standing INGEST-STATUS table, every row exercised |
+| No onboarding for humans | One person crewed every watch with nowhere to point a newcomer | The course as a deliverable, verified by following it cold |
 
 ---
 
