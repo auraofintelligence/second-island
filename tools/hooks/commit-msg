@@ -1,0 +1,31 @@
+#!/bin/sh
+# Reject a commit message that breaks a house rule that can execute.
+#
+# docs/JURISDICTION.md recorded this as the one uncovered half of the em-dash row: gate/style reads
+# files, and a commit message is not a file it can reach. This hook is the other half.
+#
+# Install it with:
+#     node tools/hooks/install.mjs
+# and check it is live with:
+#     ls -l .git/hooks/commit-msg
+#
+# The em dash is built from its bytes rather than typed, because gate/style scans this file too and
+# a file that must name the character spells it as a code point.
+
+msg_file="$1"
+fail=0
+
+emdash=$(printf '\342\200\224')
+if grep -n "$emdash" "$msg_file" >&2; then
+  echo "commit-msg: the message above contains an em dash, U+2014." >&2
+  echo "  House rule: no em dashes anywhere, including commit messages." >&2
+  echo "  Use a colon, a semicolon, a comma or a full stop." >&2
+  fail=1
+fi
+
+if grep -nEi '\b(organiz(e|ed|es|ing|ation)|colors?|harbor|defense|analyz(e|ed|es|ing)|centers?)\b' "$msg_file" >&2; then
+  echo "commit-msg: American spelling above. This repository writes Australian English." >&2
+  fail=1
+fi
+
+exit $fail
