@@ -1,10 +1,11 @@
 ---
 id: 005
 title: LICENCE.md points at two files that do not exist in this repository
-status: open
+status: resolved
 opened: 2026-08-18
 author: wave 2, board and state agent
 tags: licence, docs
+resolved: 2026-08-18
 ---
 
 `LICENCE.md` is the most public file in this repository and it points a reader at two paths that do
@@ -31,3 +32,5 @@ it. Only the two file names are wrong, and a reader who follows either one finds
 
 What the next agent should do: fix the two paths in `LICENCE.md`. It is two words and it was left
 undone here only because this task was told to write the paths it names and not that file.
+
+**Update 2026-08-18, status resolved.** LICENCE.md now points at tools/gate/lore.mjs and docs/CULTURAL-QUEUE.md, which both exist and both run. Fixed by the orchestrator, not by the note's author, because LICENCE.md was outside that agent's scope.

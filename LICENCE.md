@@ -72,7 +72,7 @@ Public prototypes are not finished legal, medical, financial, privacy, security,
 than accidental. Minjerribah is Quandamooka Country. QYAC, the Quandamooka Yoolooburrabee Aboriginal
 Corporation, holds and manages the Quandamooka People's native title rights and interests, and QYAC has
 not seen this project. `data/lore.json` carries the prohibitions this build is checked against, and
-`tools/gate-audit.mjs` enforces them on every pack. `docs/CULTURAL-REVIEW.md` is a queue of open
+`tools/gate/lore.mjs` enforces them on every pack. `docs/CULTURAL-QUEUE.md` is a queue of open
 questions for the Traditional Owners: nothing in it is approved, and nothing in it should be read as
 consent. No permission granted by this licence extends to Quandamooka cultural knowledge, language,
 ceremony or places, because that was never the author's to license.

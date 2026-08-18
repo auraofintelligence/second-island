@@ -1,10 +1,11 @@
 ---
 id: 006
 title: Two seams in the board's own machinery
-status: open
+status: resolved
 opened: 2026-08-18
 author: wave 2, board and state agent
 tags: board, gate, docs
+resolved: 2026-08-18
 ---
 
 Two things about the board's own machinery, found while building it. Neither is blocking and both
@@ -52,3 +53,5 @@ lines with no three-hyphen delimiters, so `node tools/board.mjs read --root ../m
 reports all seven of them as unreadable. That is a difference in format between the builds, not a
 fault in either, and it means the two boards cannot be read by one tool without a change nobody has
 asked for.
+
+**Update 2026-08-18, status resolved.** The docs/STAGE-0.md post example now carries --author, so it matches what tools/gate/board.mjs validates. The id reuse gap is real and stays documented in docs/board/README.md: it is a property of notes deleted before they were ever committed, and git log is the second witness.

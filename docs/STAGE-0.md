@@ -94,7 +94,7 @@ file, line and the offending text. Exit code is non-zero on any blocking rule.
 The noticeboard. One note per file in `docs/board/`, statuses open, taken, resolved, for-owner.
 
     node tools/board.mjs read
-    node tools/board.mjs post --title "..." --status open --body "..."
+    node tools/board.mjs post --title "..." --status open --author "..." --body "..."
 
 ### 8. `selftest.mjs`
 
