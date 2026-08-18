@@ -132,6 +132,12 @@ built without touching another system it is cut too thin to build.
   verified by following it cold, and ending with a module on directing a wave, so that a second
   human can take a shift. One person cannot crew every watch, and the course is how the studio
   stops being one person.
+- **Agents communicate through the repository, and the board is the living part.** Within a wave,
+  agents speak only through the orchestrator's threading; a full report can die with a session
+  limit in transit. So the repository carries a noticeboard, `docs/board/`, one note per file,
+  posted and read through a tool: read it before starting, post to it before finishing, statuses
+  open, taken, resolved and for-owner. The law that makes it real: a finding that lives only in a
+  transcript is treated as never made.
 - **House rules:** Australian English, prices in A$, no em dashes anywhere including code comments
   and commit messages, no overstatement, the smaller true claim beats the bigger vague one.
 
@@ -259,6 +265,7 @@ they disagree, one of them is wrong, and finding out which is free QA in both di
 | The counterweight designed, never delivered | Scout reports killed by limits; the owner read only defects for twelve days | The cheerleader, cheap, first in every wave budget, reporting to the human |
 | The ingest pipeline grew lane by lane, unmapped | Its own owner called it an unknown, and was right | The standing INGEST-STATUS table, every row exercised |
 | No onboarding for humans | One person crewed every watch with nowhere to point a newcomer | The course as a deliverable, verified by following it cold |
+| Findings died in transcripts | A precisely diagnosed bug shipped anyway and the owner hit it himself; three counted fabrications never chased; the scouts' work never read | The board: read before start, post before finish, one note per file |
 
 ---
 
