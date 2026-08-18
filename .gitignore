@@ -1,0 +1,5 @@
+shots/
+node_modules/
+ingest-inbox/
+out/
+.DS_Store
