@@ -577,6 +577,31 @@ export const FAULTS = [
       + 'separate row, personal-data-staged, and it is a declared blind spot.'
   },
   {
+    id: 'oversize-unscanned',
+    origin: 'second-island',
+    breaks: 'a mobile number in a file too large for gate/personal to open',
+    kind: 'tree',
+    hookSites: ['docs/INGEST-STATUS.md'],
+    instrument: 'gate/personal',
+    mustName: ['personal/unreadable', 'docs/INGEST-STATUS.md', 'byte limit'],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      // The same file the personal-data row uses, padded past the limit. Before 19 August 2026 the
+      // rule returned quietly here and the gate printed clean, so a leak inside a large bulk import
+      // was invisible. A critic found it by putting the same address in two files that differed
+      // only in padding. The rule now reports that it declined to read, which is what this proves.
+      const pad = '\n' + 'padding '.repeat(1200000) + '\n';
+      write(root, 'docs/INGEST-STATUS.md',
+        read(root, 'docs/INGEST-STATUS.md') + '\nContact for the pack: ' + FICTITIOUS_MOBILE + '\n' + pad);
+    },
+    proven: true,
+    why: 'A rule that goes quiet is worse than a rule that is absent, because the gate prints clean '
+      + 'either way and only one of them looks like coverage. tools/gate/style.mjs and '
+      + 'tools/gate/ports.mjs were hardened in the same commit and report the same way, one '
+      + 'severity lower, because an unreadable file is a style risk rather than a leak.'
+  },
+  {
     id: 'personal-data-staged',
     origin: 'second-island',
     breaks: 'a mobile number in the ingest inbox, which is where the first build found two of them',
