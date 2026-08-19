@@ -1,7 +1,7 @@
 // The tunnel instrument. Lay a network, see what it costs in time and what it yields in material.
 //
 //   node tools/tunnel.mjs                       the starting network, at the default bore
-//   node tools/tunnel.mjs --bore 5              a people-carrying bore rather than a service bore
+//   node tools/tunnel.mjs --bore 2.5            two abreast, which is the top of what people need
 //   node tools/tunnel.mjs --machines 2          two boring machines working at once
 //   node tools/tunnel.mjs --sinuosity 1.3       how much longer the alignment is than the line
 //   node tools/tunnel.mjs --loop 2000           the Dunwich park and ride loop, metres around
@@ -12,7 +12,7 @@
 // in: "who cares what order. its a game engine." So the legs are parameters and the network is
 // meant to be redrawn.
 
-import { SANDWORM, PLACES, segment, network, picture, distanceM } from '../src/world/tunnels.js';
+import { SANDWORM, PLACES, BORE_BANDS, segment, network, picture, networkForSpoil } from '../src/world/tunnels.js';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -73,15 +73,27 @@ say('  buildings, sand sports courts, sand batteries. This tool does not divide 
 say('  because the conversion rates are not in this repository and inventing them would be worse');
 say('  than leaving the budget whole.');
 
-say('\nBORE SENSITIVITY, across the declared range\n');
-say('  bore m'.padEnd(10) + 'spoil m3'.padStart(14) + 'Olympic pools'.padStart(16));
-for (const b of [0.6, 1.5, 3, 4, 5]) {
-  const n = network(segs.map((s) => segment({ id: s.id, lengthM: s.lengthM, boreM: b })), { machines });
-  say('  ' + String(b).padEnd(8) + Math.round(n.spoilVolumeM3).toLocaleString().padStart(14) + picture(n.spoilVolumeM3).olympicPools.toFixed(1).padStart(16));
+say('\nBORE, AND WHAT IT CARRIES\n');
+say('  bore m'.padEnd(10) + 'spoil m3'.padStart(14) + 'pools'.padStart(8) + '   seats');
+for (const b of BORE_BANDS) {
+  const n = network(segs.map((s) => segment({ id: s.id, lengthM: s.lengthM, boreM: b.m })), { machines });
+  say('  ' + String(b.m).padEnd(8) + Math.round(n.spoilVolumeM3).toLocaleString().padStart(14)
+    + picture(n.spoilVolumeM3).olympicPools.toFixed(0).padStart(8) + '   ' + b.seats + (b.note ? ', ' + b.note : ''));
 }
-say('\n  Bore is the whole story. Spoil goes as the square of it, so a 5 m people-carrying bore');
-say(`  yields ${((5 / 0.6) ** 2).toFixed(0)} times the material of a 0.6 m service bore over the same alignment.`);
-say('  The transport problem and the material problem are solved by the same decision.');
+
+say('\nTHE INVERSION. Fix the material, and a smaller bore buys network by the square.\n');
+const budget = network(segs.map((s) => segment({ id: s.id, lengthM: s.lengthM, boreM: 5 })), { machines }).spoilVolumeM3;
+const ROAD_KM = 591.4; // OSM road centreline on this island, fetched 19 August 2026
+say('  budget: the spoil this network yields at a 5 m bore, ' + Math.round(budget).toLocaleString() + ' m3\n');
+say('  bore m'.padEnd(10) + 'network for that same spoil'.padStart(28) + '   share of the island road network');
+for (const b of BORE_BANDS) {
+  const km = networkForSpoil(budget, b.m) / 1000;
+  say('  ' + String(b.m).padEnd(8) + (km.toFixed(0) + ' km').padStart(28) + '   ' + (100 * km / ROAD_KM).toFixed(0) + ' per cent of ' + ROAD_KM + ' km');
+}
+say('\n  Boring wide to harvest material is backwards. Bore what a seated person needs and the');
+say('  material arrives anyway, spread across more network and therefore more destinations.');
+say('  Advance is held at the declared rate for every bore, so small-bore weeks are a ceiling:');
+say('  a smaller machine almost certainly advances faster and the real rate is not in here.');
 
 say('\nWHAT THIS TOOL DOES NOT KNOW');
 say('  the alignment. Sinuosity is a multiplier on a straight line, set by --sinuosity, and a real');

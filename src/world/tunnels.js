@@ -24,6 +24,38 @@ export const SANDWORM = {
   source: 'sandworm-subterranean-systems, reefs and calculator pages, read 19 August 2026'
 };
 
+// Bore, and what a bore is actually for.
+//
+// The owner's correction, 19 August 2026: "a 5m bore is what idiot humans do now. there is no reason
+// why a 5m bore should be done unless for transporting massive machinery. if you can sit 1-2 people
+// abreast comfortably that is ideal and that is 2m-3m bore like boring company or smaller."
+//
+// This file previously invited a 5 m bore for people, which is conventional metro practice and is
+// the wrong unit here. A pod carrying one or two people seated does not need the clearance a train
+// needs. His declared default of 1.5 m was the people figure all along.
+//
+// The consequence is the important part, and it runs opposite to intuition. Spoil goes as the square
+// of the bore, so for a fixed quantity of material a smaller bore buys network by the square of the
+// ratio. The same sand that yields 45 km of 5 m tunnel yields 182 km at 2.5 m and 505 km at 1.5 m,
+// against an island with 591 km of road. Small bore does not reduce the ambition. It multiplies the
+// number of places the network reaches.
+//
+// So the material is a by-product and never a reason to bore wider. Boring wide to harvest sand is
+// the megaproject move: most concrete, most contract, fewest destinations.
+export const BORE_BANDS = [
+  { m: 1.5, seats: 'one person, single file', note: 'the declared default' },
+  { m: 2.0, seats: 'one to two abreast' },
+  { m: 2.5, seats: 'two abreast' },
+  { m: 3.0, seats: 'two abreast, comfortably', note: 'the top of the useful range for people' },
+  { m: 5.0, seats: 'machinery, not people', note: 'only where large plant has to pass' }
+];
+
+/** For a fixed spoil budget, how much network does a given bore buy? */
+export function networkForSpoil(spoilM3, boreM) {
+  const area = Math.PI * (boreM / 2) ** 2;
+  return spoilM3 / (area * SANDWORM.formingFactor);
+}
+
 // Real coordinates, OpenStreetMap place nodes for this island, fetched 19 August 2026.
 // These are positions, not alignments. A tunnel between two of them is longer than the line
 // between them, and the model says so rather than pretending otherwise.
