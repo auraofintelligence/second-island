@@ -33,12 +33,24 @@
 // ISLAND.provenance() returns all three kinds with their locators, so a critic can check the index
 // rather than take it.
 
-import { buildIsland } from './world/island.js';
+import { buildIsland, STAGE_0_PACKS } from './world/island.js';
 import { loadPack, loadSources } from './world/data.js';
 import { REQUIRED_FIELDS } from './kernel/record.js';
 import { ACTIVE_FAULT, faultBanner } from './kernel/faults.js';
 import { createRenderer, loadScene } from './render/calibration.js';
 import { createPanels, probePanels } from './ui/panel.js';
+import { createCrossingsView } from './ui/crossings-view.js';
+import { registerCrossings } from './systems/crossings.js';
+
+/**
+ * The packs this page loads, which is stage 0's two plus the two the everyday view reads.
+ *
+ * data/crossings.json is the two operators' published timetables and the owner's ground truth of
+ * 19 August 2026. data/transport-gtfs.json is TransLink's island bus feed. Both are needed here
+ * rather than only in a tool, because the everyday view answers a question about right now and a
+ * question about right now cannot be answered from a report somebody ran yesterday.
+ */
+const PAGE_PACKS = [...new Set([...STAGE_0_PACKS, 'crossings', 'transport-gtfs'])];
 
 /** Ids this page declares, each with the file and field it points at. */
 const PAGE_DECLARED = [
@@ -64,6 +76,7 @@ let world = null;
 let scene = null;
 let renderer = null;
 let panels = null;
+let everyday = null;
 let shotRen = null;
 let shotCanvas = null;
 let index = [];
@@ -111,11 +124,18 @@ function buildProvenance(packs, sources) {
   return rows;
 }
 
-/** The frame's worth of state the panels read. The renderer never sees this and never writes it. */
+/**
+ * The frame's worth of state the panels read. The renderer never sees this and never writes it.
+ *
+ * The tide row carries `answer`, which is what the twin says when it is asked for `tide.heightM`
+ * at this tick: resolved by src/world/island.js down the source ladder over the bitemporal store,
+ * at a cursor whose mode and moment come back with it. This page used to build the tide's absence
+ * itself, out of the tide system's null and a date read straight from the pack, which was a second
+ * answer to the same question with nothing saying which one a reader was looking at.
+ */
 function view() {
   const solar = world.state.solar;
   const tide = world.state.tide;
-  const status = (world.packs && world.packs.tide && world.packs.tide.table_status) || {};
   return {
     tick: world.clock.tick,
     islandTime: world.clock.iso(),
@@ -131,14 +151,40 @@ function view() {
       heightM: tide.heightM,
       reason: tide.reason,
       port: tide.port,
-      asAt: status.recordedAt || null
+      answer: tide.answer
     }
+  };
+}
+
+/**
+ * The frame's worth of state the everyday crossings view reads. Kept apart from `view()` above so
+ * that the stage 0 panels and the crossings panels cannot start reading each other's shapes by
+ * accident, and so a reader can see exactly what the crossings view is allowed to see: the clock,
+ * the crossings system's own answers, and the tide answer that already came down the source ladder.
+ */
+function crossingsView() {
+  // The minute the systems actually answered for, which is not always the minute the clock reads.
+  // A tick runs every system and then advances the clock by one, so after a step the crossings
+  // system holds the answer for the minute that just finished while the clock has moved on to the
+  // next one. Before the first step there has been no advance, so boot's answer is for tick zero.
+  // The crossings view shows this minute rather than the clock's, and says so, because one minute
+  // is the difference between "in one minute" and "it is going now".
+  const tick = world.clock.tick;
+  const answeredTick = tick === 0 ? 0 : tick - 1;
+  return {
+    tick,
+    answeredTick,
+    civil: world.clock.civil(),
+    answeredAt: world.clock.civil(answeredTick),
+    crossings: world.state.crossings,
+    tide: { answer: world.state.tide.answer }
   };
 }
 
 function drawNow() {
   renderer.draw({ tick: world.clock.tick });
   panels.update(view());
+  if (everyday) everyday.update(crossingsView());
 }
 
 /** The offscreen target, built once. It prefers the visible page's path and still falls back. */
@@ -204,10 +250,33 @@ async function checkAcknowledgement() {
   }
 }
 
+/**
+ * Where the crossings system is registered, and why it is registered here rather than in
+ * src/world/island.js where it belongs.
+ *
+ * It belongs in `registerSystems` in src/world/island.js, so that the page, the headless instrument
+ * and the gate all run one island. Board note 032 recorded that wiring as owed and said why it was
+ * not done: another agent held that file open. This function is the interim, and it is written so
+ * that it does nothing at all the moment the proper wiring lands, because it asks the world whether
+ * the system is already there before registering it.
+ *
+ * Until that day, one thing is true and is said out loud rather than left to be discovered: this
+ * page runs a system that `node tools/headless.mjs` and `node tools/determinism.mjs` do not, because
+ * those build the island from STAGE_0_PACKS. `node tools/check-crossings.mjs` is the instrument that
+ * covers the system in the meantime.
+ */
+function registerCrossingsIfMissing(built) {
+  if (built.byName && built.byName.has('crossings')) return false;
+  registerCrossings(built, { pack: built.packs.crossings });
+  return true;
+}
+
 async function boot() {
   showBanner('fault-banner', faultBanner());
 
-  world = await buildIsland();
+  world = await buildIsland({ packs: PAGE_PACKS, boot: false });
+  registerCrossingsIfMissing(world);
+  world.boot();
   const sources = await loadSources();
   registry = buildProvenance(world.packs, sources);
   index = [...new Set(registry.map((r) => r.id))].sort();
@@ -221,6 +290,19 @@ async function boot() {
       world.step(minutes);
       drawNow();
     }
+  });
+
+  // The everyday view goes above the calibration scene and does not touch it. The scene is a stage 0
+  // instrument: tools/shot.mjs checks its pixels against tools/scenes/calibration.json, and the
+  // shot is taken from an offscreen canvas of its own, so nothing added to this page can move a
+  // sample point. Moving or restyling the visible canvas is still forbidden, and nothing here does.
+  const layout = document.querySelector('.layout');
+  const mount = document.createElement('div');
+  mount.id = 'everyday';
+  if (layout && layout.parentNode) layout.parentNode.insertBefore(mount, layout);
+  else document.querySelector('.wrap').appendChild(mount);
+  everyday = createCrossingsView(mount, {
+    packs: { crossings: world.packs.crossings, transport: world.packs['transport-gtfs'] }
   });
 
   drawNow();

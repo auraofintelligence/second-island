@@ -16,8 +16,28 @@
 // constituent's angular speed times the hours since the epoch, less its phase lag. The shape is
 // here so that landing the data is the whole job, and so that the empty case is visibly the same
 // code path rather than a placeholder somebody has to replace.
+//
+// THE ANSWER AND THE SYSTEM'S OWN NUMBER ARE TWO DIFFERENT THINGS
+//
+// `heightM` is what THIS SYSTEM computed, which is the simulation rung of the source ladder, and it
+// is null while the system is unfed. `answer` is what THE TWIN says when it is asked for
+// `tide.heightM` at this tick, resolved by src/world/island.js down the ladder over the bitemporal
+// store. They are kept apart on purpose. The ladder's rule is that the bottom rung never wins a
+// live question, so a fed simulation and no observation still answers "not known" in live mode, and
+// a system that overwrote the answer with its own number would be the exact failure the ladder
+// exists to prevent.
+//
+// Before this was wired the null existed twice: here, and again in the panel, which built its own
+// absence and its own date straight from the pack. Two nulls that agree today can disagree
+// tomorrow, and the first build's time bugs were never arithmetic. They were two parts of one
+// screen answering different questions with nothing saying which.
+
+import { isUnknown } from '../world/ladder.js';
 
 const DEG = Math.PI / 180;
+
+/** The field name this system publishes to, and the name src/world/island.js resolves. */
+export const TIDE_HEIGHT_FIELD = 'tide.heightM';
 
 /** Hours from 1970-01-01T00:00 in the port's own civil time. The argument the harmonics take. */
 export function portHours(clock) {
@@ -48,9 +68,13 @@ export function heightFrom(constituents, meanLevelM, hours) {
  * @param {object} [opts]
  * @param {object} [opts.pack] the parsed data/tide.json. Without it the system is unfed, which is
  *   also what it is with the pack as the pack stands today.
+ * @param {(field: string) => object} [opts.resolve] the world's field resolver, from
+ *   src/world/island.js. Without it `answer` stays null and the system says so in `answerFrom`,
+ *   rather than falling back to its own number, which would put the two nulls back.
  */
 export function registerTide(world, opts = {}) {
   const pack = opts.pack || null;
+  const askLadder = typeof opts.resolve === 'function' ? opts.resolve : null;
   // Only `constituents` is read. The pack's unverified_carry block is deliberately not consulted:
   // see data/tide.json for why those values exist and why nothing sums them.
   const constituents = pack && Array.isArray(pack.constituents) ? pack.constituents : [];
@@ -79,18 +103,26 @@ export function registerTide(world, opts = {}) {
       port: portName,
       constituentCount: constituents.length,
       lastTurnTick: null,
-      lastTurnHeightM: null
+      lastTurnHeightM: null,
+      // What the twin answers when asked for tide.heightM at this tick, through the ladder. Null
+      // only when no resolver was supplied, and `answerFrom` says which of those two it is.
+      answer: null,
+      answerFrom: askLadder ? 'the world source ladder over the record store' : 'no resolver was supplied'
     },
 
     boot(self, ctx) {
+      self.answer = ask();
       if (!self.fed) return;
       self.heightM = heightFrom(constituents, meanLevelM, portHours(ctx.clock));
       self.risingFalling = trend(ctx);
     },
 
     // An unfed system does no work and reports nothing. It does not tick towards a number, it does
-    // not hold a last known value, and it does not degrade into a sine. It stays null.
+    // not hold a last known value, and it does not degrade into a sine. It stays null. The answer
+    // is asked for every tick either way, because the answer is a question about the island at this
+    // minute and not a property of this system.
     tick(self, ctx) {
+      self.answer = ask();
       if (!self.fed) return;
       const hours = portHours(ctx.clock);
       const previous = self.heightM;
@@ -111,6 +143,43 @@ export function registerTide(world, opts = {}) {
       }
     }
   });
+
+  /**
+   * Ask the twin for tide.heightM at the cursor the world is on, and flatten the ladder's two
+   * shapes into one row a panel and a hash can both hold. The `why` is kept whole: it is the
+   * sentence that says why there is no number, and shortening it here would be the start of the
+   * absence becoming quiet again.
+   */
+  function ask() {
+    if (!askLadder) return null;
+    const r = askLadder(TIDE_HEIGHT_FIELD);
+    if (isUnknown(r)) {
+      return {
+        field: TIDE_HEIGHT_FIELD,
+        known: false,
+        value: null,
+        mode: r.mode,
+        asAt: r.asAt,
+        rung: null,
+        source: null,
+        because: r.becauseId || null,
+        becauseRecordedAt: r.because ? r.because.recordedAt : null,
+        why: r.why
+      };
+    }
+    return {
+      field: TIDE_HEIGHT_FIELD,
+      known: true,
+      value: r.value,
+      mode: r.mode,
+      asAt: r.asAt,
+      rung: r.rung,
+      source: r.source,
+      because: null,
+      becauseRecordedAt: null,
+      why: null
+    };
+  }
 
   function trend(ctx) {
     const hours = portHours(ctx.clock);

@@ -184,6 +184,23 @@ export function nextWeekday(from, dow) {
   return c.year + '-' + pad2(c.month) + '-' + pad2(c.day);
 }
 
+/** `count` consecutive dates from `from`, inclusive. Used to take one of every weekday. */
+export function datesFrom(from, count) {
+  const [y, m, d] = from.split('-').map(Number);
+  const z0 = daysFromCivil(y, m, d);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = civilFromDays(z0 + i);
+    out.push(c.year + '-' + pad2(c.month) + '-' + pad2(c.day));
+  }
+  return out;
+}
+
+/** The weekday name of a date, in the vocabulary GTFS calendar.txt uses for its columns. */
+export function weekdayName(dateStr) {
+  return WEEKDAYS[weekdayOf(dateStr)];
+}
+
 // ---------------------------------------------------------------------------------------------
 // CSV, as GTFS uses it
 // ---------------------------------------------------------------------------------------------
@@ -352,9 +369,17 @@ async function doFetch(ids, { json }) {
 // summarise
 // ---------------------------------------------------------------------------------------------
 
-/** GTFS clock time as minutes after midnight. A trip that runs past midnight is written 25:10. */
+/**
+ * GTFS clock time as minutes after midnight. A trip that runs past midnight is written 25:10, so
+ * the hour field takes up to three digits and the result is not wrapped into a day.
+ *
+ * Seconds are optional. GTFS always writes them; the derived pack writes HH:MM for a time that ends
+ * on a whole minute, which every one of this feed's 5,046 times does, and keeps the publisher's
+ * HH:MM:SS for one that does not. tools/connections.mjs reads that pack back, so one parser for
+ * both shapes means the instrument and the connector cannot disagree about what 08:21 means.
+ */
 export function hmsToMinutes(s) {
-  const m = /^(\d{1,3}):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  const m = /^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(String(s).trim());
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
@@ -565,6 +590,150 @@ function summariseFeed(id, buf, friday) {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// The terminal week: every bus call at a ferry terminal, for one of each weekday
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The two landings, found by the feed's own stop names rather than by an id written in here. Two
+ * stops in NSI_GTFS.zip carry "Ferry Terminal": 870029 Junner St Ferry Terminal (Dunwich) and
+ * 870027 Yabby St at One Mile Ferry Terminal. Selecting on the published name means a third landing
+ * appearing in a later feed is picked up, and a stop id changing does not silently empty the
+ * analysis.
+ */
+const TERMINAL_NAME = /ferry terminal/i;
+
+/** How many consecutive days the derived week covers. Seven, so every weekday is in it once. */
+const SERVICE_WEEK_DAYS = 7;
+
+/**
+ * Every call a bus makes at a ferry terminal, for seven consecutive days from the feed's own start
+ * date. This is what turns "the bus timetable exists" into "does the bus meet the boat": the
+ * question needs the minute a bus leaves the terminal and the minute one arrives at it, per day,
+ * and neither is in the route level summary above.
+ *
+ * Both times are kept. GTFS gives a call an arrival_time and a departure_time and at these stops
+ * they are equal today, but a passenger stepping off a boat needs the departure and a passenger
+ * catching a boat needs the arrival, so folding them into one field would be a decision this file
+ * has no business making.
+ *
+ * `firstStopOfTrip` and `lastStopOfTrip` are carried because a bus that terminates at a terminal
+ * cannot take anybody anywhere, and a bus that starts there cannot have brought anybody. A reader
+ * that ignores those two flags will count connections that do not exist.
+ */
+export function terminalWeek(zip) {
+  const stops = readTable(zip, 'stops.txt');
+  const trips = readTable(zip, 'trips.txt');
+  const routes = readTable(zip, 'routes.txt');
+  const calendar = readTable(zip, 'calendar.txt');
+  const calendarDates = readTable(zip, 'calendar_dates.txt');
+  const feedInfo = readTable(zip, 'feed_info.txt');
+
+  const terminals = stops.rows.filter((s) => TERMINAL_NAME.test(s.stop_name || ''));
+  const terminalIds = new Set(terminals.map((s) => s.stop_id));
+  const tripById = new Map(trips.rows.map((t) => [t.trip_id, t]));
+  const routeById = new Map(routes.rows.map((r) => [r.route_id, r]));
+  const stopById = new Map(stops.rows.map((s) => [s.stop_id, s]));
+
+  const startYmd = (feedInfo.rows[0] || {}).feed_start_date;
+  const start = asDate(startYmd);
+  if (!start) throw new Error('feed_info.txt carries no usable feed_start_date, so no week can be dated');
+  const week = datesFrom(start, SERVICE_WEEK_DAYS);
+
+  // One streaming pass. Terminal calls are kept whole; every other call contributes only the two
+  // ends of its trip, which is what says whether a terminal call starts, ends or passes through.
+  const terminalCalls = [];         // raw rows at a terminal stop
+  const tripEnds = new Map();       // tripId -> {minSeq,maxSeq,first,last,firstStop,lastStop}
+  streamTable(zip, 'stop_times.txt', (st) => {
+    const seq = Number(st.stop_sequence);
+    let ends = tripEnds.get(st.trip_id);
+    if (!ends) {
+      ends = { minSeq: seq, maxSeq: seq, first: null, last: null, firstStop: null, lastStop: null };
+      tripEnds.set(st.trip_id, ends);
+    }
+    if (seq <= ends.minSeq) {
+      ends.minSeq = seq;
+      ends.first = st.departure_time || st.arrival_time;
+      ends.firstStop = st.stop_id;
+    }
+    if (seq >= ends.maxSeq) {
+      ends.maxSeq = seq;
+      ends.last = st.arrival_time || st.departure_time;
+      ends.lastStop = st.stop_id;
+    }
+    if (terminalIds.has(st.stop_id)) terminalCalls.push(st);
+  });
+
+  // HH:MM where the publisher wrote a whole minute, and the publisher's own HH:MM:SS where it did
+  // not. Every one of the 5,046 times in this feed today ends :00, and truncating a time that did
+  // not would be a silent loss rather than a shortening.
+  const hm = (s) => {
+    const raw = String(s === undefined || s === null ? '' : s).trim();
+    const mins = hmsToMinutes(raw);
+    if (mins === null) return null;
+    return /:00$/.test(raw) || !/^\d{1,3}:\d{2}:\d{2}$/.test(raw) ? minutesToHm(mins) : raw;
+  };
+  const nameOf = (sid) => (stopById.get(sid) || {}).stop_name || null;
+
+  const days = [];
+  for (const date of week) {
+    const running = servicesOn(calendar, calendarDates, date);
+    for (const term of terminals) {
+      const calls = terminalCalls
+        .filter((st) => st.stop_id === term.stop_id)
+        .filter((st) => {
+          const t = tripById.get(st.trip_id);
+          return t && running.has(t.service_id);
+        })
+        .map((st) => {
+          const t = tripById.get(st.trip_id);
+          const r = routeById.get(t.route_id) || {};
+          const ends = tripEnds.get(st.trip_id) || {};
+          const seq = Number(st.stop_sequence);
+          return {
+            tripId: st.trip_id,
+            routeId: t.route_id,
+            shortName: r.route_short_name || '',
+            headsign: t.trip_headsign || '',
+            directionId: t.direction_id === '' ? null : Number(t.direction_id),
+            stopSequence: seq,
+            arrival: hm(st.arrival_time),
+            departure: hm(st.departure_time || st.arrival_time),
+            firstStopOfTrip: seq === ends.minSeq,
+            lastStopOfTrip: seq === ends.maxSeq,
+            tripFirstStop: nameOf(ends.firstStop),
+            tripLastStop: nameOf(ends.lastStop),
+            tripStarts: hm(ends.first),
+            tripEnds: hm(ends.last),
+            pickupType: st.pickup_type === '' ? null : Number(st.pickup_type),
+            dropOffType: st.drop_off_type === '' ? null : Number(st.drop_off_type)
+          };
+        })
+        .sort((a, b) => (hmsToMinutes(a.departure) - hmsToMinutes(b.departure))
+          || a.tripId.localeCompare(b.tripId));
+      days.push({
+        date,
+        weekday: weekdayName(date),
+        stopId: term.stop_id,
+        stopName: term.stop_name,
+        lat: Number(term.stop_lat),
+        lon: Number(term.stop_lon),
+        serviceIds: [...running].sort(),
+        calls
+      });
+    }
+  }
+
+  return {
+    week,
+    weekFrom: start,
+    terminals: terminals.map((s) => ({
+      stopId: s.stop_id, name: s.stop_name, lat: Number(s.stop_lat), lon: Number(s.stop_lon)
+    })),
+    days
+  };
+}
+
 /** Great circle distance in kilometres. Spherical earth, which is far below the precision needed. */
 function distanceKm(a, b) {
   const R = 6371.0088;
@@ -632,6 +801,10 @@ function summarise(ids) {
     }
     const buf = readFileSync(file);
     const s = summariseFeed(id, buf, friday);
+    // The island feed alone gets the terminal week. The other three are here to prove an absence,
+    // and asking them for bus calls at a ferry terminal they do not have would produce an empty
+    // block that reads like a finding.
+    if (id === 'nsi') s.terminalWeek = terminalWeek(openZip(buf));
     s.downloaded = true;
     s.bytes = statSync(file).size;
     s.sha256 = createHash('sha256').update(buf).digest('hex');
@@ -801,15 +974,25 @@ export function derive(summary) {
 
   return {
     pack: 'transport-gtfs',
-    version: '0.1.0',
-    committable: false,
-    about: 'Derived from the TransLink GTFS feeds. It lives in ingest-inbox/derived/, which is '
-      + 'gitignored, because this wave commits no derived pack. The source ids below are not '
-      + 'registered in data/_sources.json yet, so this pack would fail gate/provenance today, and '
-      + 'that is the correct state until the owner decides how derived data is carried.',
+    version: '0.2.0',
+    committable: true,
+    about: 'Derived from the TransLink GTFS feeds by tools/ingest/gtfs.mjs --derive. Every figure '
+      + 'here was read out of the publisher\'s own file, and the sha256 of each file it was read '
+      + 'from is in the feeds block below. Nothing in this pack was typed in from a timetable.',
     licence: 'Creative Commons Attribution 4.0, as recorded by data.qld.gov.au for the dataset '
-      + 'general-transit-feed-specification-gtfs-translink. Attribution is owed wherever these '
-      + 'numbers are displayed.',
+      + 'general-transit-feed-specification-gtfs-translink. ATTRIBUTION IS OWED WHEREVER THESE '
+      + 'NUMBERS ARE DISPLAYED, and this pack is the place a display surface should read it from: '
+      + 'the required wording is in the attribution field below and in data/_sources.json under '
+      + 'translink-gtfs-nsi.',
+    attribution: 'Contains public sector information licensed under Creative Commons Attribution '
+      + '4.0. Source: Department of Transport and Main Roads, Translink Division, General Transit '
+      + 'Feed Specification (GTFS) data, published at data.qld.gov.au. Retrieved 19 August 2026. '
+      + 'Changes were made: figures here are counted, joined across files and filtered to this '
+      + 'island, and are not the publisher\'s own published figures.',
+    licenceQuestion: 'Board note 007 is the OpenStreetMap share-alike question and it is still '
+      + 'open. It is not this pack\'s question. This lane is Creative Commons Attribution 4.0, '
+      + 'which was read at data.qld.gov.au and recorded in data/_sources.json, so this pack is '
+      + 'committed and the OpenStreetMap packs are not.',
     two_crossings_law: 'Passenger and vehicle crossings are counted separately in `crossings` and '
       + 'are never summed. A crossing this publisher does not carry appears with a null count and a '
       + 'stated reason, never folded into another figure.',
@@ -843,6 +1026,48 @@ export function derive(summary) {
       lat: s.lat,
       lon: s.lon,
       locator: 'NSI_GTFS.zip stops.txt stop_id ' + s.stopId
+    })),
+
+    // The two landings, and every bus call at them for one of each weekday. This is the half of
+    // "does the bus meet the boat" that this publisher holds. The other half is not in any feed
+    // this lane fetches and lives in data/crossings.json, from the operators and the owner.
+    terminals: (nsi.terminalWeek ? nsi.terminalWeek.terminals : []).map((t) => ({
+      ...base,
+      id: 'terminal-' + t.stopId,
+      stopId: t.stopId,
+      name: t.name,
+      lat: t.lat,
+      lon: t.lon,
+      selectedBy: 'the publisher\'s own stop_name carries "Ferry Terminal". Two of the 44 stops do.',
+      locator: 'NSI_GTFS.zip stops.txt stop_id ' + t.stopId
+    })),
+
+    serviceWeek: nsi.terminalWeek ? {
+      ...base,
+      id: 'service-week',
+      confidence: 'high',
+      from: nsi.terminalWeek.weekFrom,
+      dates: nsi.terminalWeek.week,
+      note: 'Seven consecutive days from the feed\'s own feed_start_date, so every weekday appears '
+        + 'once. It is a week inside this feed\'s validity, not a claim that every week looks like '
+        + 'it: calendar.txt carries two further weekday services, NSI 26_27-42957 and '
+        + 'NSI 26_27-42959, and calendar_dates.txt takes the term service out on sixteen dates in '
+        + 'the school holidays, so the weekday timetable in this week is the school term one.',
+      locator: 'NSI_GTFS.zip feed_info.txt feed_start_date, then calendar.txt and calendar_dates.txt'
+    } : null,
+
+    terminalCalls: (nsi.terminalWeek ? nsi.terminalWeek.days : []).map((d) => ({
+      ...base,
+      id: 'calls-' + d.stopId + '-' + d.date,
+      stopId: d.stopId,
+      stopName: d.stopName,
+      date: d.date,
+      weekday: d.weekday,
+      serviceIds: d.serviceIds,
+      callCount: d.calls.length,
+      calls: d.calls,
+      locator: 'NSI_GTFS.zip stop_times.txt for stop_id ' + d.stopId + ', joined to trips.txt and '
+        + 'routes.txt, filtered to the services calendar.txt and calendar_dates.txt run on ' + d.date
     })),
 
     crossings: [
@@ -956,7 +1181,15 @@ async function main(argv) {
           process.stdout.write('  crossing ' + c.kind + ': in TransLink GTFS ' + c.inTransLinkGtfs
             + ', Friday sailings ' + (c.sailingsFriday === null ? 'null, not in this lane' : c.sailingsFriday) + '\n');
         }
-        process.stdout.write('  NOT COMMITTABLE: ingest-inbox/ is sealed and stays sealed this wave.\n');
+        process.stdout.write('  ' + pack.terminals.length + ' ferry terminals, '
+          + pack.terminalCalls.length + ' terminal service days, '
+          + pack.terminalCalls.reduce((n, d) => n + d.callCount, 0) + ' bus calls\n');
+        for (const d of pack.terminalCalls) {
+          process.stdout.write('    ' + d.date + ' ' + d.weekday.padEnd(10) + d.stopId + '  '
+            + String(d.callCount).padStart(2) + ' calls  ' + d.stopName + '\n');
+        }
+        process.stdout.write('  COMMITTABLE: CC-BY 4.0, attribution in the pack and in '
+          + 'data/_sources.json. Copy to data/transport-gtfs.json to commit it.\n');
       }
     }
   }

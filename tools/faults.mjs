@@ -85,6 +85,18 @@ function addTopLevelKey(root, rel, key, value) {
   write(root, rel, JSON.stringify(doc, null, 2) + '\n');
 }
 
+/** Parse a JSON pack in the copy, hand it to `edit`, and write back what comes out. */
+function editJson(root, rel, edit) {
+  const doc = JSON.parse(read(root, rel));
+  edit(doc);
+  write(root, rel, JSON.stringify(doc, null, 2) + '\n');
+}
+
+/** Add lines to the end of a text file in the copy. */
+function append(root, rel, lines) {
+  write(root, rel, read(root, rel).replace(/\s*$/, '\n') + lines.join('\n') + '\n');
+}
+
 /** The first banned token, read from the pack rather than quoted here. */
 function firstBannedToken(root) {
   const lore = JSON.parse(read(root, 'data/lore.json'));
@@ -146,6 +158,46 @@ function probeRecord(i, extra = {}) {
 // in tools/gate/instruments.mjs looks for exactly this shape, and a registry that spelled it out
 // would report itself as an undeclared hook. Same reason as the port above.
 const UNDECLARED_HOOK_CALL = 'faulty' + "('undeclared-probe')";
+
+// ---------------------------------------------------------------------------------------------
+// The crossing shapes, assembled rather than written out, for the fourth time in this file and for
+// the same reason as the port and the hook call above: tools/gate/crossings.mjs scans tools/ as
+// well, so a registry that spelled out the shapes it plants would fail the rule it is proving.
+//
+// Board note 032 landed a per-line `specimen` marker in that rule for documents that need to quote
+// a refused shape. It was not used here, because this file already had the assembly convention and
+// three uses of it, and a marker is an exemption while assembly is not. Every fragment below is
+// joined at apply time and appears only inside a throwaway copy under out/.
+// ---------------------------------------------------------------------------------------------
+
+// Two constants a vehicle figure and a passenger figure could be added in. The names are what the
+// rule reads: it tokenises an identifier and asks which class each side belongs to.
+const VEHICLE_FIGURE = 'FAULT_' + 'VEHICLE';
+const PASSENGER_FIGURE = 'FAULT_' + 'PASSENGER';
+const SUMMED_EXPRESSION = [VEHICLE_FIGURE, PASSENGER_FIGURE].join(' + ');
+
+// One name holding both classes and something countable, which is the second half of the same rule:
+// not an addition, a field where the addition could live.
+const MERGED_NAME = 'fault' + 'VehicleAnd' + 'PassengerCount';
+
+// A count of departures and a count of vessel movements, neither of them saying which of the three
+// services or which of the two landing points it belongs to. Both figures are real ones from
+// data/crossings.json read the wrong way round, which is the point: the numbers are not wrong, the
+// sentences are, and a reader cannot tell which service either one is about.
+const SAILING_COUNT = 28;
+const MOVEMENT_COUNT = 48;
+
+// A third value for `carries`, which the schema has no room for. A vehicle sailing also carries
+// people; what is refused is one value meaning both, because the moment one exists somebody writes
+// one number for it.
+const THIRD_CARRIES_VALUE = 'both';
+
+// The sailing the timetable faults move, named once. It is a middle row of the Departs Cleveland
+// column of the SeaLink vehicle timetable, chosen because the checks that already exist read the
+// first and last row of a column and would not see it.
+const DRIFT_SAILING_ID = 'sealink-vehicle-m2i-1030';
+const DRIFT_SUPPLIED = '10:30';
+const DRIFT_ALTERED = '10:35';
 
 // ---------------------------------------------------------------------------------------------
 // The instruments. A column of the jurisdiction matrix each.
@@ -213,6 +265,14 @@ export const INSTRUMENTS = {
       + 'the moment it was asked about, a correction is a new belief rather than an edit, and the '
       + 'bottom rung of the source ladder never wins a live question.'
   },
+  'check-wiring': {
+    kind: 'node',
+    script: 'tools/check-wiring.mjs',
+    args: [],
+    owns: 'the record store is in the world rather than beside it, and every field the twin '
+      + 'publishes is answered by asking the ladder over that store rather than by reading a '
+      + "system's own state."
+  },
   'gate/imports': { kind: 'gate', rule: 'imports', owns: 'simulation never imports the renderer or the UI, directly or through a helper.' },
   'gate/no-wallclock': { kind: 'gate', rule: 'no-wallclock', owns: 'no wall clock and no unseeded randomness under src/kernel, src/systems or src/world.' },
   'gate/lore': { kind: 'gate', rule: 'lore', owns: 'the cultural boundary: the allowlist, the banned tokens, and the cultural queue is not an approval.' },
@@ -225,6 +285,20 @@ export const INSTRUMENTS = {
     rule: 'derived',
     owns: 'nothing derived is committed while the licence question is open, and every record a '
       + 'connector emitted into ingest-inbox/derived/ carries the eight provenance fields.'
+  },
+  'gate/crossings': {
+    kind: 'gate',
+    rule: 'crossings',
+    owns: 'passenger and vehicle crossings are never one figure: no sum of the two classes, no name '
+      + 'or enum value holding both, and no crossing count written without saying which of the '
+      + 'three services or which of the two landing points it belongs to.'
+  },
+  'gate/ground-truth': {
+    kind: 'gate',
+    rule: 'ground-truth',
+    owns: "the owner's supplied crossing timetable in data/crossings.json is the one he supplied: "
+      + 'every departure time, vessel code and day rule still matches the transcription, and the '
+      + 'sailing structure still matches its seal.'
   },
   'gate/ports': { kind: 'gate', rule: 'ports', owns: "the first build's two ports are never bound or written here." },
   'gate/board': { kind: 'gate', rule: 'board', owns: 'every note in docs/board/ has the front matter the board tool and the reader rely on.' },
@@ -865,6 +939,176 @@ export const FAULTS = [
       + 'All four marks are planted in the one file and mustName asks for all four by name, so the '
       + 'row fails if any branch of the rule stops firing. The rule stands down by itself when board '
       + "note 007 reads resolved, which is the owner's decision to make and not this registry's."
+  },
+
+  // ---------------------------------------------------------------- the crossings, and the law
+  //
+  // Stage 2 again. Wave 6 landed data/crossings.json, src/systems/crossings.js and
+  // tools/gate/crossings.mjs, and board note 032 said plainly what was owed: "gate/crossings has no
+  // fault row, so it has no column in docs/JURISDICTION.md and the selftest does not prove it. It
+  // was proved by hand this once, and a hand proof is a rumour by the second week." These three
+  // rows are that proof, kept, one per rule the check carries.
+  {
+    id: 'crossings-summed',
+    origin: 'second-island',
+    breaks: 'a vehicle figure and a passenger figure are added, and a field is named that could hold both',
+    kind: 'tree',
+    hookSites: ['src/systems/crossings.js'],
+    instrument: 'gate/crossings',
+    mustName: ['crossings/summed', 'src/systems/crossings.js', SUMMED_EXPRESSION, MERGED_NAME],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      // Two constants and a sum, then a name holding both classes and a countable word. They are
+      // inert: nothing imports them, and src/systems/crossings.js is not registered in the island
+      // the instruments build, so this plant cannot move another instrument's numbers.
+      prepend(root, 'src/systems/crossings.js', [
+        'export const ' + VEHICLE_FIGURE + ' = 10;',
+        'export const ' + PASSENGER_FIGURE + ' = ' + SAILING_COUNT + ';',
+        'export const FAULT_TOTAL = ' + SUMMED_EXPRESSION + ';',
+        'export const ' + MERGED_NAME + ' = FAULT_TOTAL;'
+      ]);
+    },
+    proven: true,
+    why: 'docs/CONTRACT.md section 6 carried this law as NOT YET CHECKED from the day it was '
+      + 'written, with the reason that the check lands with transport data. The data landed, the '
+      + 'check landed with it, and this row is the part that makes the check more than a claim. '
+      + 'Both halves of the rule are planted in one file so the row fails if either stops firing: '
+      + 'the addition, which is the mistake being made, and the merged name, which is the field '
+      + 'where somebody would make it tomorrow.'
+  },
+  {
+    id: 'crossing-unattributed',
+    origin: 'second-island',
+    breaks: 'a crossing figure and a movement figure written without saying which service or which landing point',
+    kind: 'tree',
+    hookSites: ['docs/INGEST-STATUS.md'],
+    instrument: 'gate/crossings',
+    mustName: [
+      'crossings/unattributed',
+      'docs/INGEST-STATUS.md',
+      SAILING_COUNT + ' departures',
+      MOVEMENT_COUNT + ' vessel movements'
+    ],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      // Both figures are true of something. Neither sentence says of what, which is the whole
+      // defect: the two passenger services run the same number of departures each way, and the two
+      // landing points carry different totals, so a bare figure could be either.
+      append(root, 'docs/INGEST-STATUS.md', [
+        '',
+        '## Fault probe',
+        '',
+        'The passenger timetable holds ' + SAILING_COUNT + ' departures a day off the island.',
+        'The terminal handles ' + MOVEMENT_COUNT + ' vessel movements a day.'
+      ]);
+    },
+    proven: true,
+    why: 'The word "passenger" is in the planted line on purpose. It reads like attribution and is '
+      + 'not: both passenger services run fourteen departures each way, so a figure that says only '
+      + '"passenger" leaves the reader unable to tell which one. That is the case board note 032 '
+      + 'called the one worth catching, and a row that planted an obviously bare figure would not '
+      + 'have tested it.'
+  },
+  {
+    id: 'crossing-carries-both',
+    origin: 'second-island',
+    breaks: 'a sailing declares a third value for what it carries, and another declares none at all',
+    kind: 'tree',
+    hookSites: ['data/crossings.json'],
+    instrument: 'gate/crossings',
+    mustName: [
+      'crossings/carries-enum',
+      'data/crossings.json',
+      'carries is "' + THIRD_CARRIES_VALUE + '"',
+      'a sailing with no carries field'
+    ],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      editJson(root, 'data/crossings.json', (doc) => {
+        const list = Array.isArray(doc.sailings) ? doc.sailings : [];
+        if (list.length < 2) throw new Error('data/crossings.json holds fewer than two sailings, so this fault cannot be built');
+        list[0].carries = THIRD_CARRIES_VALUE;
+        delete list[1].carries;
+      });
+    },
+    proven: true,
+    why: 'The enum is where the two-crossings law stopped being a paragraph and became a type, so '
+      + 'both ways of breaking the type are planted at once: a third value meaning both, and an '
+      + 'absent value, which leaves a reader to guess whether a car can be on that boat. The seal '
+      + 'in gate/ground-truth does not fire on this, and that is deliberate rather than lucky: the '
+      + 'seal covers times, vessel codes and day rules, and what a boat carries is a different '
+      + 'claim with a different rule.'
+  },
+  {
+    id: 'timetable-drift',
+    origin: 'second-island',
+    breaks: "a departure time in the owner's supplied timetable is altered",
+    kind: 'tree',
+    hookSites: ['data/crossings.json'],
+    instrument: 'gate/ground-truth',
+    mustName: [
+      'ground-truth/timetable-drift',
+      'data/crossings.json',
+      DRIFT_SAILING_ID,
+      DRIFT_SUPPLIED,
+      DRIFT_ALTERED,
+      'ground-truth/seal'
+    ],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      editJson(root, 'data/crossings.json', (doc) => {
+        const list = Array.isArray(doc.sailings) ? doc.sailings : [];
+        const s = list.find((x) => x && x.id === DRIFT_SAILING_ID);
+        if (!s) throw new Error('data/crossings.json holds no sailing ' + DRIFT_SAILING_ID + ', so this fault cannot be built');
+        const [hh, mm] = DRIFT_ALTERED.split(':').map(Number);
+        s.departsLocal = DRIFT_ALTERED;
+        s.departsMinuteOfDay = hh * 60 + mm;
+      });
+    },
+    proven: true,
+    why: 'The most valuable data in this repository is the one thing in it no connector can fetch '
+      + 'again. The crossing timetables came from the owner on 19 August 2026 out of the two '
+      + "operators' published timetables, board notes 029 and 030 carry them in his words, and "
+      + 'nothing in the world can be asked whether a value in the pack has moved. Until this row '
+      + 'nothing here could either. Five minutes was the whole margin: the same drift was planted '
+      + 'in a copy of the tree and `node tools/check-crossings.mjs` reported all forty checks '
+      + 'passing, because its window checks read the first and last row of a column, its rotation '
+      + 'checks read vessel codes, and its movement checks are row counts. A middle row of a column '
+      + 'is invisible to every one of them. mustName asks for both halves of the rule, the drift '
+      + 'that names what moved and the seal that catches what a transcription cannot see.'
+  },
+
+  // -------------------------------------------------------------------------- the store, wired
+  {
+    id: 'store-unwired',
+    origin: 'second-island',
+    breaks: 'the world builds with no record store, no cursor and no field resolver, so the value a panel shows never went through the ladder',
+    kind: 'runtime',
+    hookSites: ['src/world/island.js'],
+    instrument: 'check-wiring',
+    mustName: [
+      'FAILED CHECK',
+      'the-world-carries-a-record-store',
+      'the-answer-on-the-page-came-through-the-ladder',
+      'no resolver was supplied'
+    ],
+    inverted: false,
+    blindSpot: null,
+    proven: true,
+    why: 'Board note 018 described this state exactly: "Nothing is wired. src/world/island.js builds '
+      + 'no store, no system reads one, no number on screen goes through the ladder." Board note 031 '
+      + 'closed it and proved the closing with a script under out/, which is gitignored, so the '
+      + 'proof went away with the agent that wrote it. This row is that proof kept, and it is a '
+      + 'runtime branch rather than a tree edit because the failure is a wire that was never '
+      + 'attached and not a line anybody typed. Ten of the thirteen checks fail under it. One that '
+      + 'does not is worth reading: the-simulation-rung-is-not-the-answer passes, because with no '
+      + 'answer at all nothing borrowed the simulation rung, and a row that counted it would be '
+      + 'counting an absence as a pass. The half this cannot reach is a panel in a browser reading '
+      + 'a value around the ladder, which needs a capture nobody has taken.'
   }
 ];
 

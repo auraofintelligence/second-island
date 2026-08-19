@@ -34,12 +34,33 @@
 //
 // THE SWITCH THAT TURNS THIS RULE OFF
 //
-// Board note 007's `status`. While it reads anything other than `resolved`, the marks above are
-// blocking. The day the owner settles the licence question and that note is resolved, this rule
-// stands down by itself and reports what it would have blocked as advisory, so the change is
-// visible in one gate run rather than needing an edit here. docs/LICENCE-QUESTIONS.md is the
-// reading behind the decision and carries no machine readable verdict, so it is not the switch; it
-// is named in the finding so the reader knows where to go.
+// Board note 007's `status`, ASKED ONLY OF A PACK THE NOTE REACHES. While it reads anything other
+// than `resolved`, the marks above are blocking for a pack whose own sources put it behind that
+// question. The day the owner settles it and that note is resolved, this rule stands down by itself
+// for those packs and reports what it would have blocked as advisory, so the change is visible in
+// one gate run rather than needing an edit here. docs/LICENCE-QUESTIONS.md is the reading behind the
+// decision and carries no machine readable verdict, so it is not the switch; it is named in the
+// finding so the reader knows where to go.
+//
+// WHICH PACKS THE NOTE REACHES, AND WHY THIS IS NARROWER THAN IT WAS
+//
+// Until 19 August 2026 this rule blocked EVERY derived pack under data/ while note 007 was open.
+// That was the wave's blanket hold rather than the note's own scope, and board note 024 put the
+// consequence in front of the owner: four lanes with four different licences were held behind one
+// question about a fifth. Board note 007 is the ODbL share-alike question and nothing else.
+//
+// So the rule now reads the source ids the pack's own records cite, looks each one up in
+// data/_sources.json, and asks whether the OpenStreetMap question reaches this pack. It is blocking
+// when a cited source is registered under the Open Database Licence or is published by
+// OpenStreetMap, when a cited source is not registered at all, or when the pack cites no source,
+// because in the last two cases the licence cannot be read and an unreadable licence is treated as
+// the blocking one. Otherwise the marks are reported as advisory with the licence named.
+//
+// What this rule does NOT decide, stated so nobody reads more into a green run: it decides whether
+// board note 007 is this pack's question. It does not decide that a pack's licence is settled. A
+// source under some other licence with its own conditions needs its own reading and, if that
+// reading produces a rule, its own rule. The advisory line names the licence so that the human who
+// has to make that call can see what they are being asked about.
 //
 // WHY THE SECOND RULE READS THE INBOX, WHICH NO OTHER GATE RULE DOES
 //
@@ -77,6 +98,15 @@ const LICENCE_READING = 'docs/LICENCE-QUESTIONS.md';
 
 /** Read by gate/provenance for the same reason: they are vocabulary, not packs of records. */
 const DATA_EXEMPT = new Set(['data/_sources.json', 'data/lore.json']);
+
+/**
+ * What board note 007 is about, looked for in a registered source's own licence text and publisher.
+ * Deliberately narrow: it must not match a licence field that merely mentions OpenStreetMap while
+ * saying the source is under something else, which is exactly what the TransLink entry does when it
+ * says the note is not its question.
+ */
+const ODBL_IN_LICENCE = /open database licen[cs]e|\bodbl\b/i;
+const OSM_PUBLISHER = /openstreetmap/i;
 
 /** A key that carries a shape rather than a scalar. The mark of a machine extract. */
 const GEOMETRY_KEYS = ['outline', 'centreline', 'geometry', 'coordinates', 'polygon', 'points'];
@@ -210,6 +240,81 @@ function licenceQuestion(root) {
     };
   }
   return { resolved: false, status: null, note: null, why: 'no board note with id ' + LICENCE_NOTE_ID };
+}
+
+/**
+ * The registered sources, by id, from data/_sources.json. The reader accepts the same three shapes
+ * gate/provenance accepts, because the two rules must not disagree about what a source id is.
+ */
+function readSourceRegistry(root) {
+  let doc;
+  try {
+    doc = JSON.parse(readFileSync(path.join(root, 'data', '_sources.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  const body = doc && !Array.isArray(doc) && doc.sources ? doc.sources : doc;
+  const out = new Map();
+  if (Array.isArray(body)) {
+    for (const s of body) if (s && typeof s.id === 'string') out.set(s.id, s);
+  } else if (body && typeof body === 'object') {
+    for (const key of Object.keys(body)) {
+      const v = body[key];
+      out.set(key, v && typeof v === 'object' ? v : {});
+      if (v && typeof v === 'object' && typeof v.id === 'string') out.set(v.id, v);
+    }
+  }
+  return out;
+}
+
+/** Every distinct `source` string carried by anything in the document that looks like a record. */
+function sourcesCited(node, out = new Set()) {
+  if (Array.isArray(node)) {
+    for (const el of node) sourcesCited(el, out);
+    return out;
+  }
+  if (!isPlainObject(node)) return out;
+  if (typeof node.source === 'string' && node.source !== '' && someOfEight(node)) out.add(node.source);
+  for (const key of Object.keys(node)) sourcesCited(node[key], out);
+  return out;
+}
+
+/**
+ * Does board note 007 reach this pack? Answered from the pack's own sources rather than from the
+ * fact that it is derived. See the header for why that is the question this rule asks.
+ */
+function noteReaches(doc, registry) {
+  const cited = [...sourcesCited(doc)].sort();
+  if (!cited.length) {
+    return { reached: true, cited, why: 'the pack cites no source id, so no licence can be read for it' };
+  }
+  if (!registry) {
+    return { reached: true, cited, why: 'data/_sources.json could not be read, so no licence can be read' };
+  }
+  const unregistered = cited.filter((id) => !registry.has(id));
+  if (unregistered.length) {
+    return {
+      reached: true, cited,
+      why: 'cites source ids that are not registered in data/_sources.json, so their licences '
+        + 'cannot be read: ' + unregistered.join(', ')
+    };
+  }
+  const odbl = cited.filter((id) => {
+    const s = registry.get(id) || {};
+    return ODBL_IN_LICENCE.test(String(s.licence || '')) || OSM_PUBLISHER.test(String(s.publisher || ''));
+  });
+  if (odbl.length) {
+    return {
+      reached: true, cited,
+      why: 'cites a source registered under the Open Database Licence: ' + odbl.join(', ')
+    };
+  }
+  const licences = cited.map((id) => {
+    const s = registry.get(id) || {};
+    const first = String(s.licence || 'no licence recorded').split(/(?<=\.)\s/)[0];
+    return id + ': ' + (first.length > 140 ? first.slice(0, 140) + '...' : first);
+  });
+  return { reached: false, cited, licences, why: 'no cited source is under the Open Database Licence' };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -387,6 +492,7 @@ export function run({ root }) {
 
   // ------------------------------------------------------------- rule one, data/ against the inbox
   const packNames = new Set([...connectorPackNames(root), ...inboxPackNames(root)]);
+  const registry = readSourceRegistry(root);
   const dataFiles = jsonFilesUnder(root, 'data', { recurse: true }).filter((f) => !DATA_EXEMPT.has(f));
 
   for (const rel of dataFiles) {
@@ -395,25 +501,53 @@ export function run({ root }) {
     const marks = marksOfADerivedPack(doc, packNames);
     if (!marks.length) continue;
 
+    const reach = noteReaches(doc, registry);
+
     for (const m of marks) {
+      // Two of the four marks are a committed pack contradicting itself rather than a licence
+      // question, and they stay blocking whatever the licence says. A pack that names the staging
+      // inbox as its own provenance is telling a reader to look somewhere it does not live, and a
+      // pack that declares committable: false and is committed says one thing and does another.
+      const contradiction = m.mark === 'ingest-inbox provenance' || m.mark === 'self declared not committable';
+      const behindTheNote = reach.reached && !licence.resolved;
+      const blocking = contradiction || behindTheNote;
+
+      let why;
+      if (contradiction) {
+        why = 'A committed pack must not contradict itself about where it lives or whether it may '
+          + 'be committed. This mark is blocking whatever the licence says: fix the pack, or move '
+          + 'it back to ' + DERIVED_DIR + '/, which .gitignore seals.';
+      } else if (behindTheNote) {
+        why = 'Board note ' + LICENCE_NOTE_ID + ' is the OpenStreetMap share-alike question and it '
+          + 'reaches this pack, because it ' + reach.why + '. ' + (licence.note || 'That note')
+          + ' reads status ' + JSON.stringify(licence.status) + '. The founding prompt, section 5, '
+          + 'says to resolve the ODbL share-alike question against LICENCE.md before committing an '
+          + 'OpenStreetMap derived pack. Move this file to ' + DERIVED_DIR + '/, which .gitignore '
+          + 'seals, and read ' + LICENCE_READING + '. The first build invented 1,922 building '
+          + 'outlines while 1,059 real ones sat unused, so the answer to this rule is never to '
+          + 'weaken it.';
+      } else if (licence.resolved) {
+        why = 'This file carries the marks of a derived pack. Board note ' + LICENCE_NOTE_ID
+          + ' is resolved, so committing it is the owner\'s settled decision and this is reported '
+          + 'rather than blocked. Check that ' + LICENCE_READING + ' section on attribution has '
+          + 'been carried into LICENCE.md and onto the page.';
+      } else {
+        why = 'This file carries the marks of a derived pack and board note ' + LICENCE_NOTE_ID
+          + ' does not reach it: ' + reach.why + '. Reported rather than blocked, and the licences '
+          + 'it is committed under are ' + (reach.licences || []).join(' | ')
+          + '. THIS RULE DOES NOT SAY THE LICENCE IS SATISFIED. It says the OpenStreetMap question '
+          + 'is not this pack\'s question. Attribution owed under those licences is owed wherever '
+          + 'a figure from this pack is displayed, and no rule here can check that a screen carries '
+          + 'it.';
+      }
+
       findings.push({
         rule: 'derived/committed',
-        severity: licence.resolved ? 'advisory' : 'blocking',
+        severity: blocking ? 'blocking' : 'advisory',
         file: rel,
         line: lineOf(text, m.needle),
         text: m.mark + ': ' + m.text,
-        why: licence.resolved
-          ? 'This file carries the marks of a derived pack. Board note ' + LICENCE_NOTE_ID
-            + ' is resolved, so committing it is the owner\'s settled decision and this is reported '
-            + 'rather than blocked. Check that ' + LICENCE_READING + ' section on attribution has '
-            + 'been carried into LICENCE.md and onto the page.'
-          : 'Nothing derived is committed while the licence question is open. The founding prompt, '
-            + 'section 5, says to resolve the ODbL share-alike question against LICENCE.md before '
-            + 'committing an OpenStreetMap derived pack, and ' + (licence.note || 'board note '
-            + LICENCE_NOTE_ID) + ' reads status ' + JSON.stringify(licence.status)
-            + '. Move this file to ' + DERIVED_DIR + '/, which .gitignore seals, and read '
-            + LICENCE_READING + '. The first build invented 1,922 building outlines while 1,059 '
-            + 'real ones sat unused, so the answer to this rule is never to weaken it.'
+        why
       });
     }
   }

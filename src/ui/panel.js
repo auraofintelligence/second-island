@@ -10,10 +10,16 @@
 //
 //   Section 3: low confidence never reaches a player as a claim. The honest display is a contested
 //   or unknown marker with the date. The tide is the first real test of that rule in this
-//   repository: data/tide.json carries no harmonic constituents, the tide system reports itself
-//   unfed, and this panel therefore shows a marker and a date and never a height. A tide number on
-//   this island today would be a fabrication, and it would be the easiest one in the world to make
-//   look right.
+//   repository: data/tide.json carries no harmonic constituents, so the twin's answer for the tide
+//   height is "not known", and this panel shows a marker and a date and never a height. A tide
+//   number on this island today would be a fabrication, and it would be the easiest one in the
+//   world to make look right.
+//
+//   That answer is read from `view.tide.answer`, which src/world/island.js resolved down the source
+//   ladder over the bitemporal store, at a cursor whose mode and moment come back with it. This
+//   file no longer decides the absence for itself. It used to, out of the tide system's null and a
+//   date it read from the pack, which was a second answer to the same question sitting beside the
+//   first with nothing on screen saying which was which.
 //
 //   Section 3 again: the three registers are visually distinct. Known, modelled, proposed and
 //   contributed get a different badge colour and a different border, so a modelled figure never
@@ -72,9 +78,25 @@ function coordinate(lat, lon) {
   return Math.abs(lat).toFixed(4) + DEGREE + ' ' + ns + ', ' + Math.abs(lon).toFixed(4) + DEGREE + ' ' + ew;
 }
 
-/** True only when the tide system actually has a height. Today it never does, and says why. */
-function tideIsFed(view) {
-  return !!(view && view.tide && view.tide.fed && typeof view.tide.heightM === 'number');
+/**
+ * True only when the twin's answer for the tide height is a number. Today it never is.
+ *
+ * This asks the ANSWER, which came through the source ladder, and not the tide system's own
+ * `heightM`. The two are different questions and the difference is the point: the tide system's
+ * number is the simulation rung, and the ladder's rule is that the bottom rung never wins a live
+ * question. A fed simulation with no observation behind it still shows a marker here, which is the
+ * honest display and is what the first build got wrong when it stood synthetic weather beside a
+ * real feed with nothing on screen saying which was which.
+ */
+function tideAnswerKnown(view) {
+  const a = view && view.tide && view.tide.answer;
+  return !!(a && a.known === true && typeof a.value === 'number');
+}
+
+/** The moment the twin's tide answer is dated to, as a person reads it. */
+function tideAnswerDate(view) {
+  const a = view && view.tide && view.tide.answer;
+  return readableDate(a ? a.asAt : null);
 }
 
 function el(tag, attrs = {}, children = []) {
@@ -161,23 +183,44 @@ const PANELS = [
   {
     id: 'tide',
     name: 'Tide at the standard port',
-    note: (v) => v.tide.reason || 'The tide system reports itself fed.',
+    // The note says which question was asked, in which mode, and where the reason for an absence
+    // came from. A reader who cannot tell whether a panel is showing now, then or a projection
+    // cannot tell whether two panels disagree, and that is the bug this whole store exists to stop.
+    note: (v) => {
+      const a = v.tide && v.tide.answer;
+      if (!a) {
+        return v.tide.reason
+          || 'No resolver was supplied to the tide system, so this panel has no answer to show.';
+      }
+      if (a.known) {
+        return 'Resolved as a ' + a.mode + ' reading, at the ' + a.rung + ' rung of the source '
+          + 'ladder, from ' + a.source + '.';
+      }
+      return 'Asked as a ' + a.mode + ' reading. ' + a.why
+        + (a.because
+          ? ' The record that says so is ' + a.because + ' in data/tide.json, recorded '
+            + readableDate(a.becauseRecordedAt) + '.'
+          : '');
+    },
     rows: [
       {
+        // The citation below is the same record id the resolver names as the reason for the
+        // absence, `tide-table-status`. They are declared in two files and they have to agree: if
+        // the resolver ever answers from a different record, this row is citing the wrong one.
         id: 'tide-height',
         label: 'Tide height',
         prov: 'tide-table-status',
         register: 'modelled',
         marker: true,
-        read: (v) => (tideIsFed(v)
-          ? v.tide.heightM.toFixed(2) + ' m'
-          : 'contested or unknown, as at ' + readableDate(v.tide.asAt)),
+        read: (v) => (tideAnswerKnown(v)
+          ? v.tide.answer.value.toFixed(2) + ' m'
+          : 'contested or unknown, as at ' + tideAnswerDate(v)),
         // The marker is an element of its own so it is visually distinct from a value, and so a
         // reader of the tree sees a marker rather than a sentence that happens to contain a word.
-        parts: (v) => (tideIsFed(v)
-          ? [v.tide.heightM.toFixed(2) + ' m']
+        parts: (v) => (tideAnswerKnown(v)
+          ? [v.tide.answer.value.toFixed(2) + ' m']
           : [el('span', { class: 'marker', text: 'contested or unknown' }),
-            ', as at ' + readableDate(v.tide.asAt)])
+            ', as at ' + tideAnswerDate(v)])
       }
     ]
   }

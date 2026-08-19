@@ -4,6 +4,146 @@ Newest first. Each dated section is a snapshot and is not rewritten when a later
 
 ---
 
+## 19 August 2026, 22:18 island time: the crossings are measured, and the owner's ground truth is sealed
+
+Written by the wave 6 fault registry agent, at the end of the wave that turned the owner's crossing
+timetables into a pack, a system and a check, and that wired the record store into the world. The one
+thing this section is for: **everything wave 6 landed has now been watched failing, and the one piece
+of data in this repository that no connector can fetch again has a guard on it.**
+
+### The registry now
+
+`tools/faults.mjs` holds **33 faults against 21 instrument columns**, up from 28 against 18 at the
+end of wave 5. The run on disk is the one that generated `docs/JURISDICTION.md`:
+
+    node tools/selftest.mjs                                                    22:18, 2m06s
+      PASS: 33 of 33 rows green, 0 not proven, 0 missed or caught for the wrong reason.
+      wrote docs/JURISDICTION.md
+      git status --porcelain: unchanged apart from docs/JURISDICTION.md.
+
+Six rows are new and each one is a thing that could not be seen before:
+
+| row | breaks | caught by |
+| --- | --- | --- |
+| `crossings-summed` | a vehicle figure added to a passenger figure, and a field named so both could live in it | `gate/crossings` |
+| `crossing-unattributed` | a departure count and a movement count written without saying which service or which landing point | `gate/crossings` |
+| `crossing-carries-both` | a third value for what a boat carries, and another boat declaring none | `gate/crossings` |
+| `timetable-drift` | a departure time altered from the one the owner supplied | `gate/ground-truth` |
+| `store-unwired` | the world built with no record store, no cursor and no field resolver | `check-wiring` |
+| plus three new columns | `gate/crossings`, `gate/ground-truth` and `check-wiring` had no column before | |
+
+`gate/crossings` had been proved by hand once, in the wave that wrote it, and board note 032 said
+what that is worth: "a hand proof is a rumour by the second week". It has three rows now, one per
+rule it carries.
+
+### The seal on the owner's timetable, and why it needed its own rule
+
+`tools/gate/ground-truth.mjs` is new. It holds a second copy of the crossing departure times,
+transcribed from the owner's supply rather than read back out of the pack, plus a digest over the
+sailing structure: service, direction, departure minute, published clock time, vessel code and day
+rule. A change to any of those is a blocking finding that names what moved. It covers nothing else,
+on purpose: the notes and locators around the timetable are this repository's writing about it and
+should be free to improve.
+
+**The transcription agreed with `data/crossings.json` on the first run, in all seventy six
+departures.** That is worth writing down, because the transcription was made from the owner's own
+words in the task brief and board notes 029 and 030, and a disagreement would have meant one of the
+two was wrong.
+
+**Why an existing check was not enough, measured rather than argued.** A copy of the tree was taken
+and one middle row of the SeaLink vehicle Departs Cleveland column was moved from 10:30 to 10:35.
+
+    cd out/drift-tree && node tools/check-crossings.mjs
+      all 40 checks passed
+    node tools/gate.mjs --root out/drift-tree
+      FAIL: 2 blocking
+      ground-truth/timetable-drift  data/crossings.json:366
+        sealink-vehicle-barge mainland-to-island departure 5 (sealink-vehicle-m2i-1030):
+        the owner supplied 10:30 and this pack says 10:35
+      ground-truth/seal  data/crossings.json
+        the sailing structure no longer matches its seal
+
+Nothing else in the gate saw it either. `tools/check-crossings.mjs` is a good instrument and this is
+not a defect in it: its window checks read the first and last row of a column, its rotation checks
+read vessel codes, and its movement checks are row counts, so a middle row is invisible to all forty.
+The drift would have shipped.
+
+### The wiring instrument, and the proof that was thrown away
+
+`tools/check-wiring.mjs` is new. It builds the island the way every other instrument builds it and
+asks thirteen questions of the result: is there a store on the world, does the load report agree with
+it, is a quarantined record named rather than skipped, are the three cursors there, does the store's
+present follow the world clock, does every field the twin declares resolve to one of the ladder's two
+shapes, does an absence carry the record that explains it, and is the value a panel shows the
+ladder's answer at that cursor rather than a second opinion beside it.
+
+    node tools/check-wiring.mjs
+      store:  3 records from tide
+      fields: tide.heightM
+      PASS: 13 checks over a world built the way every instrument builds it
+
+Board note 031 already proved the wiring, with a script under `out/`, which is gitignored, so the
+proof went away with the agent that wrote it. This is that proof kept. Under `store-unwired` ten of
+the thirteen checks fail. One that does not is worth reading: `the-simulation-rung-is-not-the-answer`
+passes, because with no answer at all nothing borrowed the simulation rung, and a row that counted
+that as a pass would be counting an absence.
+
+### Every instrument, run at 22:16
+
+    node tools/gate.mjs                          PASS: 0 blocking, 13 advisory
+    node tools/headless.mjs --ticks 1440         PASS
+    node tools/determinism.mjs --ticks 5000      PASS, 21 checkpoints, 4 hashes identical
+    node tools/determinism.mjs --ticks 5000 --shuffle
+                                                 PASS, registration order changed nothing
+    node tools/bitemporal.mjs --check            PASS, 35 checks over 10 fixture records
+    node tools/check-island.mjs                  all 18 checks passed
+    node tools/check-crossings.mjs               all 40 checks passed
+    node tools/check-wiring.mjs                  PASS, 13 checks
+    node tools/selftest.mjs                      PASS: 33 of 33 rows green
+
+The 13 advisories are the same manual and carried-pack ones as before, plus the three `specimen`
+lines board note 032's escape hatch prints on every run so an exemption cannot be quiet.
+
+### What this section does not claim
+
+- **Three tools under `tools/` are instruments with no column, and they are named rather than left
+  to be found.** `check-island.mjs`, `check-crossings.mjs` and `connections.mjs`. Board note 033
+  already names the fault that would prove the third: a bus call whose `pickupType` says no pickup
+  counted as a connection. `uicompare.mjs` is a fourth and cannot get a row, because the fault that
+  would prove it is a page that lies about itself and no Node script can inject that.
+  `docs/JURISDICTION.md` carries all four.
+- **The seal proves the timetable is the one supplied, not that it is right.** Correctness belongs
+  to the operators and to the owner. If SeaLink republishes tomorrow, the gate will block until
+  somebody changes the pack, the transcription and the digest and says on the board who read the new
+  timetable and when. That is the intended cost.
+- **`store-unwired` reaches the Node half of its own description and not the browser half.** The
+  world building without a store is injectable and watched. A panel in a browser reading a value
+  around the ladder is not, and would need a capture nobody has taken.
+- **The matrix on disk is one run, and a cell outside the owning column can move between runs.** An
+  earlier run this evening wrote `caught` into the `headless` column on `stale-frame` and
+  `port-collision`, two rows headless does not own and structurally cannot see: one hooks the
+  renderer and the other writes `tools/serve.mjs`, and headless loads neither. It is the budget
+  overrun with no collector pause behind it that `tools/headless.mjs` documents in its own header,
+  board note 031 measured at roughly one run in six on a busy machine, and it happened twice in a row
+  on each. The run that generated the file on disk did not hit it, so both cells read `missed` there
+  now, which is the true answer. `docs/JURISDICTION.md` carries the caveat as a standing one, because
+  the next run may put those cells back.
+- **A wave 7 surface landed in the middle of this work and the final run covers it.**
+  `src/ui/crossings-view.js` and a changed `src/main.js` appeared at 22:11 while a selftest was
+  running, which that run's own guard caught and reported as a repository change. The run above was
+  taken again afterwards against the settled tree, and `node tools/gate.mjs`, `node
+  tools/check-wiring.mjs`, `node tools/check-island.mjs` and `node tools/check-crossings.mjs` were
+  all re-run over it before that. Board note 035 carries what that view does; nothing in it is
+  claimed here, because the agent that wrote a thing owns its receipt.
+- **Nothing here is committed.** No agent in this wave runs a state changing git command.
+- **`docs/STAGE-0.md` still prints the original seventeen row registry table**, now six waves behind
+  `tools/faults.mjs`. `docs/JURISDICTION.md` is generated and is the current answer.
+- **`docs/CONTRACT.md` section 6 still reads NOT YET CHECKED on the two-crossings law.** It is
+  checked, by `tools/gate/crossings.mjs`, and proved by three rows in the matrix. That file was not
+  this task's to edit and board note 032 already asked for the correction.
+
+---
+
 ## 19 August 2026, 19:50 island time: the measurement now covers stage 2 and stage 3
 
 Written by the wave 4 fault registry agent, at the end of the wave that brought in real ground, the
