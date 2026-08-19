@@ -322,3 +322,80 @@ export const HOLD_DOWN_CONTRIBUTIONS = [
 export const ACCRETION_NOTE = 'The network is stabilised by continuing, not by completion. Report '
   + 'state at a moment and rate of growth. There is no percentage complete, because there is no '
   + 'total to be a percentage of.';
+
+// The island's actual geology, found 19 August 2026 after the owner said he did not know where the
+// bedrock was. It is published, because the island's freshwater lens is among the most studied on
+// the continent and the sand miners drilled it for decades.
+//
+//   depth to bedrock   a maximum of 89 metres below mean sea level
+//   water table        a north-south mound, up to 42 m AHD near Mt Hargrave at the island's centre,
+//                      falling to sea level in the coastal lowlands
+//   groundwater        one regional interconnected system holding almost all the fresh water, plus
+//                      localised perched systems disconnected from it
+//
+// Source: hydrology and 3D hydrology literature on northern Stradbroke Island, retrieved 19 August
+// 2026. Recorded at confidence medium: these are secondary summaries and the primary bore logs have
+// not been opened here.
+export const ISLAND_GROUND = {
+  bedrockMaxDepthBelowMSL_m: 89,
+  waterTableMax_mAHD: 42,
+  waterTableAtCoast_mAHD: 0,
+  waterTableForm: 'a north-south mound, highest near Mt Hargrave at the centre',
+  confidence: 'medium',
+  note: 'secondary sources, primary bore logs not opened'
+};
+
+/**
+ * How much sand cover holds a floating tunnel down.
+ *
+ * The correction this makes to the buoyancy result above: uplift on a sealed tube is the weight of
+ * the water it displaces, and that does not change with depth. What changes with depth is the cover
+ * available to resist it. So buoyancy is a shallow problem, not a deep one, and there is a depth
+ * below which the ground holds the tunnel down for nothing.
+ *
+ * The resisting prism taken here is the simplest one: the submerged weight of a vertical column of
+ * sand the width of the tunnel's outer diameter. It ignores friction on the sides of that column,
+ * which is real and adds resistance, so this is conservative.
+ *
+ * submergedUnitWeight_kN_per_m3 is a property of this island's sand and is NOT in this repository.
+ * Saturated sands commonly sit near 10 kN/m3 submerged, and that is the figure to argue with, not a
+ * measurement of Minjerribah.
+ */
+export function coverToHoldDown({ netUplift_kN_per_m, outerDiameterM, submergedUnitWeight_kN_per_m3 }) {
+  const resistancePerMetreOfCover = submergedUnitWeight_kN_per_m3 * outerDiameterM;
+  return {
+    netUplift_kN_per_m,
+    outerDiameterM,
+    submergedUnitWeight_kN_per_m3,
+    resistance_kN_per_m_per_m_of_cover: resistancePerMetreOfCover,
+    coverNeededM: netUplift_kN_per_m / resistancePerMetreOfCover,
+    note: 'Vertical prism only, no side friction, so conservative. Uplift is depth-independent and '
+      + 'cover is not, which makes buoyancy a portal and shallow-loop problem rather than a deep '
+      + 'tunnel problem.'
+  };
+}
+
+// Annealing the sand rather than lining against it.
+//
+// The owner, 19 August 2026: "theres no reason why we cant use algae or mycelium or calcium to self
+// aneal the sand around tunnels into fractals, or ionise the water and introduce other elements."
+//
+// Recorded as a design space, not a decision, and not costed. Each entry names what would have to be
+// measured for it to become a number, because none of them have rates in this repository. The shared
+// idea is that the ground becomes the structure instead of being resisted by one, and that the
+// resulting form is fractal and branching rather than a uniform annulus, which is the same shape as
+// the artificial roots in the hold-down list.
+//
+// Note what the geology above does to this list: at a 1.5 m bore, 0.37 m of cover already holds the
+// tunnel down. So annealing is not needed for buoyancy. Its work is sealing, stiffening, and making
+// the ground stand up while the bore is open, which is the objective function he named.
+export const ANNEALING_FAMILY = [
+  { id: 'calcium', what: 'precipitate calcium carbonate through the pore space so the grains cement to each other',
+    measurable: 'strength gain against treatment volume and time; how much of the pore space closes, since a fully sealed lens is a different hydrological island' },
+  { id: 'mycelium', what: 'grow a fungal network through the sand and let it bind and later mineralise',
+    measurable: 'growth rate and reach in saturated sand at ground temperature, and whether it survives below the water table at all' },
+  { id: 'algae', what: 'biological precipitation and binding, with the organism itself as the delivery mechanism',
+    measurable: 'the same, plus what it does to water chemistry in an aquifer people drink from' },
+  { id: 'ionisation', what: 'ionise the pore water and move elements through it, so treatment reaches where injection cannot',
+    measurable: 'energy per cubic metre treated, and where the ions end up' }
+];
