@@ -237,3 +237,88 @@ export function buoyancyPerMetre({ boreM, liningThicknessM, liningDensity_kg_per
       + 'island sand, neither of which is in this repository.'
   };
 }
+
+/**
+ * What holds it down.
+ *
+ * The owner, 19 August 2026: "what holds it down is artificial roots/anchors and traffic and
+ * resonance and sensors and real time evolution to actual data."
+ *
+ * That is not a conventional load case and this function does not pretend it is one. Conventional
+ * practice sizes a dead structure against a worst case, builds it, and inspects it on a cycle. What
+ * he describes is a live structure: distributed root anchorage rather than point piles, the traffic
+ * itself as downforce, resonance working the surrounding sand, and a sensor field that keeps the
+ * belief about all three current.
+ *
+ * So the four contributions are not design constants. Each is a value with a source and an age, and
+ * this repository already has the machinery for that: src/world/ladder.js resolves a field from
+ * island instrument, then official observation, then model, then simulation, demotes on staleness,
+ * and refuses to let the bottom rung win in live mode. Anchor capacity resolved from a strain gauge
+ * outranks anchor capacity resolved from a model, and when the gauge goes stale the answer degrades
+ * to "not known" with a date rather than silently falling back to the design figure.
+ *
+ * This function therefore reports a BUDGET and a MARGIN, and takes every contribution as an input
+ * with its rung. It invents no capacity. What a root anchor holds in this island's sand is a
+ * measurement nobody has taken.
+ */
+export function holdDown({ netUplift_kN_per_m, contributions = [] }) {
+  const named = contributions.map((c) => ({
+    id: c.id,
+    kN_per_m: c.kN_per_m,
+    rung: c.rung || 'unknown',
+    asAt: c.asAt || null,
+    known: typeof c.kN_per_m === 'number'
+  }));
+  const known = named.filter((c) => c.known);
+  const unknown = named.filter((c) => !c.known);
+  const supplied = known.reduce((a, c) => a + c.kN_per_m, 0);
+  return {
+    netUplift_kN_per_m,
+    contributions: named,
+    supplied_kN_per_m: supplied,
+    shortfall_kN_per_m: netUplift_kN_per_m - supplied,
+    margin: supplied / netUplift_kN_per_m,
+    holds: supplied >= netUplift_kN_per_m,
+    unknownContributions: unknown.map((c) => c.id),
+    // The honest state when a contribution has no current measurement behind it. A live structure
+    // that cannot say how old its belief is has stopped being live.
+    answer: unknown.length
+      ? 'not known: ' + unknown.map((c) => c.id).join(', ') + ' have no current value'
+      : supplied >= netUplift_kN_per_m ? 'holds' : 'short by ' + (netUplift_kN_per_m - supplied).toFixed(2) + ' kN/m'
+  };
+}
+
+/** The four he named, as a budget rather than an allocation. */
+export const HOLD_DOWN_CONTRIBUTIONS = [
+  { id: 'artificial-roots', what: 'distributed anchorage into the surrounding sand rather than point piles, so load spreads through a volume the way a root plate does', measurable: 'pull-out capacity per metre, by test' },
+  { id: 'traffic', what: 'the pods themselves as live downforce, which varies through the day and is zero at the quietest hour', measurable: 'occupancy and mass, continuously, which the twin already tracks for transport' },
+  { id: 'resonance', what: 'working the surrounding sand, which densifies granular ground and raises both friction and unit weight', measurable: 'density and shear response around the bore, by instrument' },
+  { id: 'cover', what: 'submerged weight and friction of the sand above the crown, the free one', measurable: 'depth, plus the island geotechnics that are not in this repository' },
+  { id: 'building-more', what: 'the owner added this one after the other four, and it is the one that changes the shape of the model rather than adding a term to it: every new segment, anchor and structure adds dead load and lateral restraint, and a branching network is stiffer than a line', measurable: 'the rate of accretion, which is a project fact rather than a site fact' }
+];
+
+// Accretion, and why there is no completion date in this model.
+//
+// The owner, 19 August 2026, listing what holds the tunnel down: "artificial roots/anchors and
+// traffic and resonance and sensors and real time evolution to actual data" and then, separately,
+// "and building more."
+//
+// That last one is not a fifth force of the same kind. It says the structure is stabilised by
+// continuing rather than by being completed, which inverts the usual shape of infrastructure. A
+// conventional asset is finished and then degrades from its best day. This one is held by growth,
+// so the failure mode is stopping.
+//
+// Three things follow for the model, and the first is why tools/tunnel.mjs reports weeks and should
+// not have led with them:
+//
+//   1. There is no scope and no critical path to a completion date, so there is no order to get
+//      right. His answer when asked what order to build the legs in was that it is a game engine.
+//      That follows from this rather than from indifference.
+//   2. The right measure is a rate of accretion and the state at a moment, not a percentage of a
+//      fixed total. A twin of a thing that is never finished reports where it is, not how far along.
+//   3. The loop closes on itself: boring yields spoil, spoil becomes structures, structures anchor
+//      and stiffen the network, and an anchored network can be extended. The material for the next
+//      segment comes out of the last one.
+export const ACCRETION_NOTE = 'The network is stabilised by continuing, not by completion. Report '
+  + 'state at a moment and rate of growth. There is no percentage complete, because there is no '
+  + 'total to be a percentage of.';
