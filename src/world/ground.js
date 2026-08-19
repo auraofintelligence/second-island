@@ -399,3 +399,29 @@ export const ANNEALING_FAMILY = [
   { id: 'ionisation', what: 'ionise the pore water and move elements through it, so treatment reaches where injection cannot',
     measurable: 'energy per cubic metre treated, and where the ions end up' }
 ];
+
+// The lens as infrastructure, not as a constraint.
+//
+// The owner, 19 August 2026, on changing the lens: "the change to the lens matters not, at most it
+// just changes where the water is harvested from and moved to and that is what a city does."
+//
+// Taken as stated. What the published geology adds to it is that the change is a resource. The water
+// table is a mound reaching 42 m AHD at the centre and sea level at the coast, so there is 42 m of
+// head across the island. Tap high and it gravity-feeds. And the tunnel network at depth is already
+// the conduit, so the same bore that moves people moves water and does it downhill for nothing. That
+// is the same shape as the spoil: one thing doing several jobs, the second paid for by the first.
+//
+// The reason the twin models the lens is therefore not risk. It is that the water table position is
+// an input to the ground conditions on every metre of the network. Move where the water is harvested
+// and the table moves, and the cover, support and buoyancy conditions near it move with it. That is
+// a coupling inside the design.
+//
+// Boundary already set by the owner in Sandworm and not to be reopened here: perched lakes are
+// excluded as storage. "A perched lake can be a teacher without being the battery."
+export const LENS_AS_INFRASTRUCTURE = {
+  headAcrossIsland_m: ISLAND_GROUND.waterTableMax_mAHD - ISLAND_GROUND.waterTableAtCoast_mAHD,
+  gravityFedFromCentre: true,
+  conduit: 'the tunnel network at depth, already bored for transport',
+  coupling: 'water table position sets cover, support and buoyancy conditions along the network',
+  perchedLakes: 'excluded as storage by the owner: a teacher, not a battery'
+};
