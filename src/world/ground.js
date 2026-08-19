@@ -43,7 +43,7 @@ export const UNKNOWN_SITE_INPUTS = [
   { id: 'saturation', what: 'how much of that void is water rather than air, which depends on depth below the water table' },
   { id: 'waterTableDepth', what: 'above it the sand is damp and stands up; below it, it does not' },
   { id: 'groundTemperature', what: 'the sensible heat to remove before any ice forms' },
-  { id: 'groundwaterVelocity', what: 'moving groundwater carries heat in and can defeat a freeze wall entirely' },
+  { id: 'hydraulicConductivity', what: 'the number the freeze question turns on. With 42 m of head over about 5,500 m the gradient is 0.0076, which gives seepage from 0.02 m a day in very fine sand to 2.18 in gravel. A freeze is straightforward below about 1 m a day, so conductivity decides it and nothing else does' },
   { id: 'grading', what: 'grain size distribution, which decides whether the ground can be grouted at all' }
 ];
 
