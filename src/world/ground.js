@@ -425,3 +425,35 @@ export const LENS_AS_INFRASTRUCTURE = {
   coupling: 'water table position sets cover, support and buoyancy conditions along the network',
   perchedLakes: 'excluded as storage by the owner: a teacher, not a battery'
 };
+
+// The drive does not stop.
+//
+// The owner, 19 August 2026: "the artesian basin is not going to stop pushing the water out."
+//
+// The operative fact for every calculation in this file is that the water is driven and continuous,
+// and it is the same fact whether the drive is deep basin pressure or rainfall recharging through a
+// hundred metres of sand. The design does not need that question resolved. What it needs is that the
+// water moves, always, and is not a stock that can be drawn down.
+//
+// Two consequences, and they point in opposite directions from the same cause.
+//
+// AGAINST FREEZING. Moving groundwater is the thing that defeats a freeze ring: it carries heat in
+// faster than the plant removes it and the ring never closes. A permanently driven system means the
+// water is permanently moving, so refrigeration is not the general method here. That leaves pressure
+// support and sealing, which is the other half of what the owner named, and it is consistent with
+// every other result in this file.
+//
+// FOR THE RESOURCE. It does not deplete. Most cities manage a stock and this one would route a flow
+// that keeps arriving under its own pressure, with 42 m of head already in it. Permanent supply and
+// permanent head, without pumping.
+//
+// And the lining therefore never does a static job. It holds a head that does not relent, for the
+// life of the structure, rather than waiting out a construction phase.
+export const DRIVE = {
+  continuous: true,
+  ownerStatement: 'the artesian basin is not going to stop pushing the water out',
+  sameEitherWay: 'deep basin pressure or rainfall recharge through the sand column: the tunnel sees continuous driven inflow either way, so the design does not wait on that question',
+  rulesOut: 'freezing as the general method, because moving water prevents a ring closing',
+  leaves: 'pressure support during excavation, and a permanent seal after it',
+  resource: 'a flow that does not deplete, already carrying 42 m of head'
+};
