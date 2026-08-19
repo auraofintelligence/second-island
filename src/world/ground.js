@@ -437,11 +437,31 @@ export const LENS_AS_INFRASTRUCTURE = {
 //
 // Two consequences, and they point in opposite directions from the same cause.
 //
-// AGAINST FREEZING. Moving groundwater is the thing that defeats a freeze ring: it carries heat in
-// faster than the plant removes it and the ring never closes. A permanently driven system means the
-// water is permanently moving, so refrigeration is not the general method here. That leaves pressure
-// support and sealing, which is the other half of what the owner named, and it is consistent with
-// every other result in this file.
+// AGAINST FREEZING, AND THIS PARAGRAPH WAS WRONG. It said a permanently driven system rules out
+// refrigeration, because moving groundwater carries heat in faster than a plant removes it. That is
+// a real effect and it was applied here without computing how fast this water actually moves, which
+// is the same error this repository has made all day: reaching for the general caution instead of
+// the number.
+//
+// The owner's reply, 19 August 2026: "I can't imagine an aquifer lense having so much water pressure
+// that it can stop a freezing apparatus from holding a 1.5m-3m bore stable long enough to reinforce
+// is with pre-cast quick fit interlocks."
+//
+// He is right, and the arithmetic is in out/velocity.mjs. 42 m of head over about 5,500 m to the
+// coast is a hydraulic gradient near 0.0076. At that gradient, seepage velocity is 0.02 m a day in
+// very fine sand, 0.22 in fine to medium clean sand, 0.65 in medium to coarse. Freezing is generally
+// straightforward below about 1 m a day and difficult above about 2, so the lens only troubles a
+// freeze at the coarse end of the range, and dune sand is not usually at that end.
+//
+// The hold time is the other half and it is also his. A freeze that must stand while concrete is
+// cast in place and cures is a weeks-long refrigeration load. Pre-cast quick-fit interlocking
+// segments erected behind a shield need the ground to stand for the shield length and the time to
+// place a ring, minutes to hours, advancing continuously. Nothing is held statically, so the freeze
+// is a short local operation rather than a standing wall.
+//
+// Freezing is therefore viable here on both counts, and hydraulic conductivity is the one number the
+// whole table turns on. It is not measured for this island and it is in the same bore log as
+// everything else this model is missing.
 //
 // FOR THE RESOURCE. It does not deplete. Most cities manage a stock and this one would route a flow
 // that keeps arriving under its own pressure, with 42 m of head already in it. Permanent supply and
@@ -453,7 +473,7 @@ export const DRIVE = {
   continuous: true,
   ownerStatement: 'the artesian basin is not going to stop pushing the water out',
   sameEitherWay: 'deep basin pressure or rainfall recharge through the sand column: the tunnel sees continuous driven inflow either way, so the design does not wait on that question',
-  rulesOut: 'freezing as the general method, because moving water prevents a ring closing',
-  leaves: 'pressure support during excavation, and a permanent seal after it',
+  rulesOut: 'nothing on its own. See the corrected note above: at this lens gradient the seepage velocity is well inside what a freeze tolerates across most of the plausible conductivity range.',
+  methods: 'freezing and pressure support are both open. Freezing is short and local when the ring is pre-cast quick-fit rather than cast in place. A permanent seal is needed either way, because the head does not relent.',
   resource: 'a flow that does not deplete, already carrying 42 m of head'
 };
