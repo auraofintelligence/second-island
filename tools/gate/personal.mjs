@@ -86,23 +86,47 @@ function walk(root, sub) {
   return out;
 }
 
+const MAX_BYTES = 8 * 1024 * 1024;
+
+// A file this rule cannot read is a file nobody screened, and that is the exact shape a leak would
+// hide in: a large bulk import. So a skip raises a finding rather than returning quietly. The
+// wording follows tools/gate/provenance.mjs, which already got this right. A critic caught the
+// silent version of this function on 19 August 2026 by putting the same email address in two files
+// that differed only in padding: the small one failed the gate and the 9.4 MB one printed clean.
 function readText(root, rel) {
   const abs = path.join(root, rel);
   try {
-    if (statSync(abs).size > 8 * 1024 * 1024) return null;
+    const size = statSync(abs).size;
+    if (size > MAX_BYTES) {
+      return { skipped: `file is ${size} bytes, over the ${MAX_BYTES} byte limit this rule scans` };
+    }
     const t = readFileSync(abs, 'utf8');
-    return t.includes('\u0000') ? null : t;
-  } catch {
-    return null;
+    if (t.includes('\u0000')) return { skipped: 'file contains NUL bytes and is not readable as text' };
+    return { text: t };
+  } catch (err) {
+    return { skipped: 'could not be read: ' + err.message };
   }
+}
+
+/** The finding a caller raises when readText declined to read a file. */
+function unreadable(rel, skipped) {
+  return {
+    rule: 'personal/unreadable', severity: 'blocking', file: rel, line: 0,
+    text: skipped,
+    why: 'A file the personal data rule cannot read is a file nobody screened for contact details. '
+      + 'This rule stands between a public repository and a leaked phone number, so it says so '
+      + 'rather than passing quietly. Split the file, stage it under ingest-inbox/, or raise the '
+      + 'limit deliberately and record why.'
+  };
 }
 
 /** Contact details the owner has published about himself, which are therefore not a leak. */
 function publishedContacts(root) {
   const allow = new Set();
   for (const rel of PUBLISHED_CONTACT_FILES) {
-    const text = readText(root, rel);
-    if (text === null) continue;
+    const read = readText(root, rel);
+    if (read.skipped) continue; // this pass only harvests the owner's own published details
+    const text = read.text;
     for (const p of PATTERNS) {
       if (p.id === 'street-address') continue; // an address is never waved through, even his own
       p.rx.lastIndex = 0;
@@ -124,8 +148,9 @@ export function run({ root }) {
   for (const dir of SCAN_DIRS) files.push(...walk(root, dir));
 
   for (const rel of files) {
-    const text = readText(root, rel);
-    if (text === null) continue;
+    const read = readText(root, rel);
+    if (read.skipped) { findings.push(unreadable(rel, read.skipped)); continue; }
+    const text = read.text;
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];

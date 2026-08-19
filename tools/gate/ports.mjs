@@ -77,10 +77,25 @@ export function run({ root }) {
     const abs = path.join(root, rel);
     let text;
     try {
-      if (statSync(abs).size > 8 * 1024 * 1024) continue;
+      // A skip is reported, never silent. See tools/gate/personal.mjs for what a silent one cost.
+      const size = statSync(abs).size;
+      if (size > 8 * 1024 * 1024) {
+        findings.push({ rule: 'ports/unreadable', severity: 'advisory', file: rel, line: 0,
+          text: `file is ${size} bytes, over the limit this rule scans`,
+          why: 'A file the port rule cannot read is a file nobody checked for 4271 or 4272, which belong to the first build.' });
+        continue;
+      }
       text = readFileSync(abs, 'utf8');
-      if (text.includes('\u0000')) continue;
-    } catch {
+      if (text.includes('\u0000')) {
+        findings.push({ rule: 'ports/unreadable', severity: 'advisory', file: rel, line: 0,
+          text: 'file contains NUL bytes and is not readable as text',
+          why: 'A file the port rule cannot read is a file nobody checked for 4271 or 4272.' });
+        continue;
+      }
+    } catch (err) {
+      findings.push({ rule: 'ports/unreadable', severity: 'advisory', file: rel, line: 0,
+        text: 'could not be read: ' + err.message,
+        why: 'A file the port rule cannot read is a file nobody checked for 4271 or 4272.' });
       continue;
     }
     const ext = path.extname(rel).toLowerCase();

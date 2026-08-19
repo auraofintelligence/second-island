@@ -1,5 +1,122 @@
 # State of play
 
+Newest first. Each dated section is a snapshot and is not rewritten when a later one is added.
+
+---
+
+## 19 August 2026, 19:50 island time: the measurement now covers stage 2 and stage 3
+
+Written by the wave 4 fault registry agent, at the end of the wave that brought in real ground, the
+bitemporal spine and four ingest connectors. The one thing this section is for: **the instruments
+that made stage 0 real now cover the code stage 2 and stage 3 landed, and the coverage was watched
+rather than claimed.**
+
+### What the fault registry looks like now
+
+`tools/faults.mjs` holds **27 faults against 18 instrument columns**, up from 22 against 16 when
+stage 0 closed. The last run, which is the one on disk:
+
+    node tools/selftest.mjs                                                    19:50
+      PASS: 27 of 27 rows green, 0 not proven, 0 missed or caught for the wrong reason.
+      wrote docs/JURISDICTION.md
+      git status --porcelain: unchanged apart from docs/JURISDICTION.md.       about 65 seconds
+
+    node tools/gate.mjs
+      PASS: 0 blocking, 7 advisory                     the same seven, all in data/lore.json
+
+Five rows are new since stage 0 closed. Two arrived with the spine they break and are adopted here
+rather than duplicated, which is what board note 018 asked for:
+
+| fault | breaks | owner | added by |
+| --- | --- | --- | --- |
+| `frozen-clock` | a read ignores the cursor's valid time and answers at the last lived minute | `bitemporal` | the spine agent |
+| `stale-wins` | the simulation rung wins a live question against a stale official observation | `bitemporal` | the spine agent |
+| `correction-overwrites` | a correction replaces the old belief instead of opening a new one | `bitemporal` | this task |
+| `unprovenanced-derive` | a derived pack carries a record without the eight fields | `gate/derived` | this task |
+| `derived-committed` | a derived pack appears under `data/` instead of `ingest-inbox/derived/` | `gate/derived` | this task |
+
+### The new gate rule
+
+`tools/gate/derived.mjs`, one module with two rules and one switch.
+
+- **`derived/committed`** looks for four marks of a derived pack under `data/`: a pack name a
+  connector under `tools/ingest/` actually writes, read out of the connector source rather than
+  listed in the rule; a string pointing at `ingest-inbox/`; a `committable: false` the pack declares
+  about itself; and a bulk feature set, meaning fifty or more entries that almost all carry both
+  geometry and full provenance. `data/tide.json` and `data/lore.json` both carry a top level `pack`
+  field, so "has a pack field" is deliberately not one of the marks.
+- **`derived/unprovenanced`** reads every record under `ingest-inbox/derived/` and requires the eight
+  fields. It is the only gate rule that looks inside a staging tree, and it does so because
+  `docs/CONTRACT.md` section 3 binds every record the twin creates and `gate/provenance` covers only
+  the `data/` half. Source ids are **not** checked against `data/_sources.json` here: registering a
+  derived source id is itself a commit, and this wave commits nothing derived.
+- **The switch.** Board note 007's `status`. While it reads anything but `resolved`, the marks above
+  are blocking. When the owner settles the ODbL question and that note is resolved, the rule stands
+  down by itself and reports what it would have blocked as advisory. No edit to the rule is needed
+  and none should be made instead.
+
+On this machine, with four connectors run, the rule judged 1,939 records across four packs and found
+no missing field:
+
+    node tools/gate.mjs --rule derived
+      derived       clean
+      PASS: 0 blocking, 0 advisory
+
+### The `void` verdict fired for the first time, twice, and then cleared
+
+Worth knowing before the next agent runs the matrix during a live wave. Between 19:10 and 19:50 the
+same command gave three different answers, and every one of them was correct at the moment it ran:
+
+| time | result | why |
+| --- | --- | --- |
+| 19:10 | 27 of 27 green | a quiet tree |
+| 19:38 | 26 of 27, `em-dash` **void** | `tools/ingest/ecology.mjs` landed with a line `gate/style` reads as American spelling, so `gate/style` was red on the healthy tree |
+| 19:44 | 25 of 27, `personal-data` **void**, `personal-data-staged` not proven | `docs/INGEST-STATUS.md` and a new board note landed quoting the digit strings `gate/personal`'s patterns had matched, so the rule matched the documentation of itself |
+| 19:50 | 27 of 27 green | both lanes corrected their own lines within minutes |
+
+`void` means the instrument already fails on the healthy tree, so its failure on the faulted tree
+proves nothing. It is the meta-instrument declining to award a catch it did not earn, and until
+today no row had ever reached it. Both causes were false positives in prose rather than defects in
+code, and both were one edit away, and neither was this task's to make.
+
+**The practical rule: the matrix is a photograph of the tree at the moment it was taken.** Run it
+when the wave is quiet, read the timestamp in its own header, and treat a `void` row as a question
+about the healthy tree rather than about the fault.
+
+### Two defects found in the measurement itself, and fixed
+
+1. **The generated matrix carried a false line.** Its footer said there is no commit-msg hook, which
+   stopped being true at commit `d845a1d`. `tools/hooks/commit-msg` exists and was watched refusing a
+   message carrying U+2014 and passing a clean one. The footer now says so and says why that half can
+   never be a row: `.git/hooks` is not tracked and no agent here runs a state changing git command.
+2. **A flaky cell could write `caught` into the published matrix.** `tools/headless.mjs` fails about
+   one run in six on this machine when a tick goes over budget with no collector pause to account for
+   it, and one run of this matrix recorded `headless caught` against `stale-wins`, a fault
+   `headless.mjs` does not even load the code for. `tools/selftest.mjs` now retries a failing column
+   that the fault does not own, once, and prints both attempts. The owning column is never retried:
+   it is the row's verdict and `mustName` already decides it.
+
+### What this section does not claim
+
+- **Nothing here is committed.** No agent in this wave runs a state changing git command. Everything
+  above is in the working tree.
+- **`docs/STAGE-0.md` still prints the original seventeen row registry table.** It is the
+  specification and it is now five waves behind `tools/faults.mjs`. `docs/JURISDICTION.md` is
+  generated and is the current answer. Nothing in the gate compares the two.
+- **`docs/CONTRACT.md` section 3 gained a check and does not know it.** The line about every record
+  the twin creates is now checked for the derived lane by `gate/derived`. The contract file was not
+  this task's to edit.
+- **The gate is clean now and was not for most of the last hour.** `node tools/gate.mjs` reads 0
+  blocking, 7 advisory, the same seven manual and carried-pack advisories as before this work. Three
+  documents from two other lanes tripped `gate/style` and `gate/personal` during that hour, all of
+  them by quoting the exact text the rule matches, all of them corrected by their own lane. That
+  pattern now has three independent reports and board note 016 already asked for an answer to it.
+  See board note 019, section 8.
+- **The connectors themselves were not run by this task.** `gate/derived` read the packs they had
+  already written. The connector lanes own their receipts and this document does not borrow one.
+
+---
+
 **18 August 2026.** Written for the next agent, not for a reader who wants to be encouraged. Its
 companion is the cheerleader's ledger, which carries what verifiably works to the humans; this file
 carries what is true to the swarm, including the parts that are unfinished, unproven or only written

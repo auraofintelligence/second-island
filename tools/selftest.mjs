@@ -294,8 +294,16 @@ function healthySuite(tree, opts, say) {
  * The columns for one tree with one fault. `side` is 'healthy' or 'faulted' and decides which
  * recorded capture the shot column is pointed at, because that column cannot open a page and has to
  * be handed a picture somebody else took. `base` supplies the fault independent columns.
+ *
+ * The faulted side retries a failing column that this fault does not own, once, for the same reason
+ * healthySuite retries: tools/headless.mjs fails a run when a tick goes over budget with no
+ * collector pause to account for it, which its own header calls the operating system taking the
+ * thread away, and it happens roughly one run in six on this machine. A flake in the owning column
+ * is not retried, because that column is the row's verdict and mustName already decides it; a flake
+ * anywhere else writes `caught` into a cell of the published matrix for a reason that has nothing to
+ * do with the fault. Both attempts are printed, so a retry is never invisible.
  */
-function suite(tree, fault, side, opts, base) {
+function suite(tree, fault, side, opts, base, say = () => {}) {
   const faultId = side === 'faulted' && fault.kind === 'runtime' ? fault.id : null;
   const cells = new Map();
 
@@ -310,7 +318,17 @@ function suite(tree, fault, side, opts, base) {
       if (spec.kind === 'absent') {
         cells.set(name, { failed: false, out: '', absent: true, note: spec.script + ' has not been written' });
       } else {
-        cells.set(name, runNodeInstrument(name, tree, faultId));
+        let cell = runNodeInstrument(name, tree, faultId);
+        const owns = name === fault.instrument || name === fault.mustMiss;
+        if (cell.failed && !owns) {
+          say('  ' + fault.id + ': ' + name + ' failed on the faulted tree and does not own this row, '
+            + 'retrying once. First attempt:');
+          say('    ' + (cell.out || '').split('\n').slice(-4).join('\n    '));
+          const second = runNodeInstrument(name, tree, faultId);
+          cell = { ...second, retried: true, firstAttempt: (cell.out || '').slice(-2000) };
+          say('  retry: ' + (second.failed ? 'failed again, so the cell stands' : 'passed, so the first attempt was a flake'));
+        }
+        cells.set(name, cell);
       }
     }
   }
@@ -601,10 +619,22 @@ function jurisdiction(rows, meta) {
   L.push('- **A `missed` cell is not a defect.** Most of this matrix is `missed`, and it should be.');
   L.push('  It says which instrument has no view of which fault, which is the useful half: it is why');
   L.push('  `shot` reading `missed (required)` on `ui-text-change` is a result rather than a gap.');
-  L.push('- **The em dash row covers a document and a code comment, not a commit message.**');
-  L.push('  `gate/style` reads files, no agent in this repository runs a state changing git command,');
-  L.push('  and there is no commit-msg hook, so the third case named in `docs/STAGE-0.md` is checked');
-  L.push('  by nothing.');
+  L.push('- **The em dash row covers a document and a code comment. The commit message is covered');
+  L.push('  by something this matrix cannot see.** `gate/style` reads files and a commit message is');
+  L.push('  not one it can reach, so the third case named in `docs/STAGE-0.md` belongs to');
+  L.push('  `tools/hooks/commit-msg`, which was watched refusing a message carrying U+2014 and');
+  L.push('  passing a clean one. It has no row here and cannot get one: `.git/hooks` is not tracked,');
+  L.push('  the hook is installed per machine with `node tools/hooks/install.mjs`, and no agent in');
+  L.push('  this repository runs a state changing git command, so no fault in the registry can reach');
+  L.push('  it. Ask `node tools/hooks/install.mjs --check` whether it is live on yours.');
+  L.push('- **The derived lane reads one tree that is not in git, and one that is.**');
+  L.push('  `gate/derived` has two halves. `derived/committed` reads `data/`, which is tracked, so');
+  L.push('  the `derived-committed` row plants its own pack and is proven in any clone.');
+  L.push('  `derived/unprovenanced` reads `ingest-inbox/derived/`, which `.gitignore` seals, so what');
+  L.push('  it reads depends on which connectors have been run on the machine and a fresh clone gives');
+  L.push('  it nothing. The `unprovenanced-derive` row stays green either way, because the fault');
+  L.push('  plants the pack it is judged on, but silence from that half is silence and not a pass:');
+  L.push('  run the connectors, then `node tools/gate.mjs --rule derived`, to make it say something.');
   L.push('- **The instrument table is hand written, so a new instrument can arrive unlisted.**');
   L.push('  `gate/instruments` fails when an instrument in the table has no fault. It cannot fail');
   L.push('  when a tool under `tools/` is an instrument and nobody added it to the table.');
@@ -679,8 +709,8 @@ async function main() {
       }
     }
 
-    const healthy = suite(HEALTHY, fault, 'healthy', opts, base);
-    const faulted = suite(tree, fault, 'faulted', opts, base);
+    const healthy = suite(HEALTHY, fault, 'healthy', opts, base, say);
+    const faulted = suite(tree, fault, 'faulted', opts, base, say);
     const row = judge(fault, healthy, faulted);
     rows.push(row);
 

@@ -15,6 +15,39 @@
     "licence": "Open Database Licence (ODbL). The founding prompt, section 5, requires the ODbL share-alike question to be resolved against this repository's licence before a derived pack is committed. It is not resolved. Nothing in this repository is a derived extract yet: one township coordinate is carried, and that carry is the only reason this entry exists.",
     "notes": "Registered in the first build as the source id 'osm' in data/places.json source_registry, described there as 'OpenStreetMap via Nominatim, queried 6 August 2026'. The retrieved date here is that query date, not a date this repository queried anything."
   },
+  "osm-overpass": {
+    "title": "OpenStreetMap, queried through the Overpass API",
+    "publisher": "OpenStreetMap contributors",
+    "url_or_citation": "https://overpass-api.de/api/interpreter, bounded by relation 5911994, which OpenStreetMap tags place=island, type=multipolygon, name 'North Stradbroke Island', name:aus 'Minjerribah', wikidata Q1546321",
+    "retrieved": "2026-08-19",
+    "licence": "Open Database Licence (ODbL), OpenStreetMap contributors, https://www.openstreetmap.org/copyright. The share-alike question against LICENCE.md is unresolved and blocking: board note 007. Nothing derived from this source is committed. The connector tools/ingest/osm.mjs writes only into ingest-inbox/, which .gitignore seals and tools/gate/sealed.mjs proves sealed by asking git. This entry is vocabulary, not data: it exists so a staged record can name a source that can be opened, and registering it is not a decision that the licence question is settled.",
+    "notes": "Distinct from osm-nominatim, which is a different access path and a different query date carried from the first build. Queried on 19 August 2026 by tools/ingest/osm.mjs --fetch: one POST, HTTP 200, 1,743,826 bytes, 1,539 elements, sha256 0fa3091b842e9c00b4550b8e2005ff5fce857534bcf2df47732032826d2d5944, Overpass base timestamp 2026-08-19T08:41:23Z. It returned 601 buildings and 924 road ways inside the island polygon. A record derived from it locates itself by OSM element type and id, and its validFrom is that element's own OSM timestamp, which is the date a mapper last asserted the feature and not the date the feature became true of the island."
+  },
+  "open-meteo-archive": {
+    "title": "Open-Meteo historical weather archive, ERA5 reanalysis",
+    "publisher": "Open-Meteo, over Copernicus Climate Change Service (C3S) ERA5",
+    "url_or_citation": "https://archive-api.open-meteo.com/v1/archive, requested at latitude -27.4992 longitude 153.4025 with timezone Australia/Brisbane and models=era5. The exact request URL is stored in the receipt beside every staged file under ingest-inbox/weather/ and is copied into each derived record's locator.",
+    "retrieved": "2026-08-19",
+    "licence": "Creative Commons Attribution 4.0 International, CC BY 4.0, stated at https://open-meteo.com/en/licence and read there on 19 August 2026. That page adds a display obligation beyond the bare licence: a link next to any location the data are shown, with 'Weather data by Open-Meteo.com' given as the example, and it requires that changes be indicated. Every figure this repository derives is aggregated or compared, so changes were made and saying so is part of the attribution. The underlying reanalysis is Copernicus Climate Change Service material under the Licence to Use Copernicus Products, which Open-Meteo links from the same page. Neither licence blocks this lane. The blanket hold on committing derived packs does: board note 007.",
+    "notes": "Fetched on 19 August 2026 by tools/ingest/weather.mjs --fetch: three GETs, HTTP 200 each. The daily era5 window 2025-08-01 to 2026-07-31 returned 365 days in 43,008 bytes, sha256 7bcd3da54ee43d9b4c018379d44705922e2f8a79890081d853d2ab1f2c8051ca. ERA5 is published on a 0.25 degree grid: the request carried the Dunwich coordinate and the API answered from the cell centred at -27.5, 153.5, elevation 8 m, which is 9.62 km from the point asked for. A figure from this source is for a cell about 25 km across and is not a reading taken on this island, so every record derived from it carries register 'modelled' and confidence 'medium'. The observation rung above it is the Bureau of Meteorology registered data service, for which this repository has not registered."
+  },
+  "abs-census-2021-datapacks": {
+    "title": "Census of Population and Housing 2021, General Community Profile DataPacks",
+    "publisher": "Australian Bureau of Statistics",
+    "url_or_citation": "https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SA1_for_QLD_short-header.zip, and the SA2 and SAL packs for Queensland at the same path pattern. Geography codes and names come from Metadata/2021Census_geog_desc_1st_2nd_3rd_release.xlsx inside those zips.",
+    "retrieved": "2026-08-19",
+    "licence": "Creative Commons Attribution 4.0 International, stated in Readme/CreativeCommons_Licensing_readme.txt inside the DataPack zip and read there on 19 August 2026. That file distinguishes material used as supplied, which is attributed 'Source: Australian Bureau of Statistics', from derived material, which must be attributed 'Based on Australian Bureau of Statistics data'. Everything this repository does with it is derivation, so the second form is the one owed. The same file asks that the acknowledgement 'ABS data used with permission from the Australian Bureau of Statistics' be included and that a link back to www.abs.gov.au be provided where appropriate.",
+    "notes": "Downloaded on 19 August 2026 by tools/ingest/census.mjs --fetch with no account and no key: HTTP 200 for all three geographies. The island is SA2 301021550, 'North Stradbroke Island', in SA3 30102 'Cleveland - Stradbroke', and it holds eight SA1s numbered 30102155001 to 30102155008. SA1 codes carry no names in the ASGS, so which SA1 covers which township cannot be read from the DataPack alone. The Suburbs and Localities (SAL) pack carries the three townships by name and is fetched beside the SA1 pack for that reason."
+  },
+  "ala-occurrences": {
+    "title": "Atlas of Living Australia, occurrence records",
+    "publisher": "Atlas of Living Australia, aggregating many data resources",
+    "url_or_citation": "https://biocache-ws.ala.org.au/ws/occurrences/search, bounded by a WKT rectangle over this island. The exact query string is stored in the receipt beside every staged file under ingest-inbox/ecology/ and is copied into each derived record's locator.",
+    "retrieved": "2026-08-19",
+    "licence": "Not one licence. An ALA occurrence record carries the licence of the data resource that supplied it, and this island's records come from many resources at once, so the licence is a per record field rather than a property of the source. tools/ingest/ecology.mjs facets on that field and prints the split, so the mix is a measured figure and not an assumption. Nothing derived from this source is committed while board note 007 stands, and the per resource licences are the thing to read before that changes.",
+    "notes": "Queried on 19 August 2026 by tools/ingest/ecology.mjs --fetch. The service needs no key. Measured limits, not documented ones: pageSize above 100 returns HTTP 503, and startIndex at 10,000 returns an empty page, so any group with more than 10,000 records in the box has to be paged by species. A record's coordinate is what places it on this island: the connector asks ALA for a bounding rectangle and then decides island membership here, by point in polygon against the four OpenStreetMap locality boundaries, which is the same mechanism the OpenStreetMap lane cross-checked its building count with."
+  },
+
   "first-build-places-pack": {
     "title": "Places pack, first build of the Minjerribah twin",
     "publisher": "minjerribah-living-twin, the first build",

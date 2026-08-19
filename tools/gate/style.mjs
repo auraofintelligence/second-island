@@ -118,14 +118,22 @@ function walk(root) {
   return out;
 }
 
+const MAX_BYTES = 4 * 1024 * 1024;
+
+// A skip is reported, never silent. Same reasoning as tools/gate/personal.mjs, one severity lower:
+// an unreadable file is a house style risk rather than a leak.
 function readText(root, rel) {
   const abs = path.join(root, rel);
   try {
-    if (statSync(abs).size > 4 * 1024 * 1024) return null;
+    const size = statSync(abs).size;
+    if (size > MAX_BYTES) {
+      return { skipped: `file is ${size} bytes, over the ${MAX_BYTES} byte limit this rule scans` };
+    }
     const t = readFileSync(abs, 'utf8');
-    return t.includes('\u0000') ? null : t;
-  } catch {
-    return null;
+    if (t.includes('\u0000')) return { skipped: 'file contains NUL bytes and is not readable as text' };
+    return { text: t };
+  } catch (err) {
+    return { skipped: 'could not be read: ' + err.message };
   }
 }
 
@@ -213,8 +221,13 @@ export function run({ root }) {
   const files = walk(root);
 
   for (const rel of files) {
-    const text = readText(root, rel);
-    if (text === null) continue;
+    const read = readText(root, rel);
+    if (read.skipped) {
+      findings.push({ rule: 'style/unreadable', severity: 'advisory', file: rel, line: 0, text: read.skipped,
+        why: 'A file the style rule cannot read is a file whose house style nobody checked.' });
+      continue;
+    }
+    const text = read.text;
 
     // 1. em dash, raw bytes, every text file.
     for (let i = text.indexOf(EM_DASH); i !== -1; i = text.indexOf(EM_DASH, i + 1)) {

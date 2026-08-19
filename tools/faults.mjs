@@ -111,6 +111,37 @@ const FICTITIOUS_MOBILE = '0491 570 156';
 // the rule it exists to prove. tools/gate/ports.mjs exempts itself for the same reason.
 const FIRST_ISLAND_PORT = String(4270 + 1);
 
+// The pack id a connector under tools/ingest/ writes into ingest-inbox/derived/. Quoted here so the
+// planted pack carries the mark gate/derived looks for. It is a pack id, not a place, a person or a
+// word, and gate/derived reads the real list out of the connector source rather than out of here.
+const CONNECTOR_PACK_NAME = 'osm-buildings';
+
+// A geometry that is deliberately not a place: two identical points at zero. This registry invents
+// no coordinate on this island, not even inside a throwaway copy under out/, for the same reason
+// SPLICE_PROBE is a splice of two published words rather than a coined one.
+const PROBE_OUTLINE = [[0, 0], [0, 0]];
+
+/** A fully provenanced probe record, so the planted pack fails only the rule it is aimed at. */
+function probeRecord(i, extra = {}) {
+  return {
+    id: 'fault-probe-feature-' + i,
+    kind: 'building',
+    buildingTag: 'house',
+    name: null,
+    outline: PROBE_OUTLINE,
+    crs: 'WGS84 decimal degrees, lon lat',
+    source: 'osm-overpass',
+    locator: 'planted by tools/faults.mjs, not an OpenStreetMap element',
+    validFrom: '2026-08-19',
+    validTo: null,
+    recordedAt: '2026-08-19',
+    recordedUntil: null,
+    confidence: 'medium',
+    register: 'known',
+    ...extra
+  };
+}
+
 // The hook call that `undeclared-fault-hook` plants, assembled rather than written out. The scanner
 // in tools/gate/instruments.mjs looks for exactly this shape, and a registry that spelled it out
 // would report itself as an undeclared hook. Same reason as the port above.
@@ -174,6 +205,14 @@ export const INSTRUMENTS = {
       + 'every data-prov resolves to a record that exists, and with a baseline, that no panel was '
       + 'quietly renamed.'
   },
+  bitemporal: {
+    kind: 'node',
+    script: 'tools/bitemporal.mjs',
+    args: ['--check'],
+    owns: 'live, history and scenario are three cursor positions over one store: a read answers for '
+      + 'the moment it was asked about, a correction is a new belief rather than an edit, and the '
+      + 'bottom rung of the source ladder never wins a live question.'
+  },
   'gate/imports': { kind: 'gate', rule: 'imports', owns: 'simulation never imports the renderer or the UI, directly or through a helper.' },
   'gate/no-wallclock': { kind: 'gate', rule: 'no-wallclock', owns: 'no wall clock and no unseeded randomness under src/kernel, src/systems or src/world.' },
   'gate/lore': { kind: 'gate', rule: 'lore', owns: 'the cultural boundary: the allowlist, the banned tokens, and the cultural queue is not an approval.' },
@@ -181,6 +220,12 @@ export const INSTRUMENTS = {
   'gate/style': { kind: 'gate', rule: 'style', owns: 'no em dash, no en dash between words, Australian spelling.' },
   'gate/personal': { kind: 'gate', rule: 'personal', owns: 'no personal contact detail under data/, assets/ or docs/.' },
   'gate/sealed': { kind: 'gate', rule: 'sealed', owns: 'the staging trees are sealed, proven by asking git and by reading the tree\'s own .gitignore.' },
+  'gate/derived': {
+    kind: 'gate',
+    rule: 'derived',
+    owns: 'nothing derived is committed while the licence question is open, and every record a '
+      + 'connector emitted into ingest-inbox/derived/ carries the eight provenance fields.'
+  },
   'gate/ports': { kind: 'gate', rule: 'ports', owns: "the first build's two ports are never bound or written here." },
   'gate/board': { kind: 'gate', rule: 'board', owns: 'every note in docs/board/ has the front matter the board tool and the reader rely on.' },
   'gate/instruments': { kind: 'gate', rule: 'instruments', owns: 'this registry and the source agree: no undeclared hook, no unproven instrument, no unexplained blind spot.' }
@@ -505,9 +550,12 @@ export const FAULTS = [
     },
     proven: true,
     why: 'docs/STAGE-0.md words this row as a document, a comment and a commit message. Two of the '
-      + 'three are planted and caught. The third is not checked by anything: gate/style reads files, '
-      + 'no agent in this repository runs a state changing git command, and there is no commit-msg '
-      + 'hook. That gap is listed as a blind spot below rather than quietly dropped.'
+      + 'three are planted here and caught. The third belongs to tools/hooks/commit-msg, which '
+      + 'landed at commit d845a1d and was watched refusing a message carrying U+2014 and passing a '
+      + 'clean one. It cannot become a row in this registry: .git/hooks is not tracked, the hook is '
+      + 'installed per machine, and no agent in this repository runs a state changing git command, '
+      + 'so no fault here can reach it. Said in full at the foot of docs/JURISDICTION.md rather than '
+      + 'left as a gap.'
   },
   {
     id: 'personal-data',
@@ -638,6 +686,160 @@ export const FAULTS = [
     proven: true,
     why: 'Added by this build. This is the fault that guards the registry itself: without it, a hook '
       + 'could be added to shipping code and nothing would notice.'
+  },
+
+  // ------------------------------------------------------------------------ the bitemporal spine
+  //
+  // Stage 3. Both rows arrived with the store and the ladder they break, in the same wave, because
+  // gate/instruments refuses a faulty() branch in a file no entry declares and it is right to: a
+  // hook nobody registered is a back door. The instrument that owns both is tools/bitemporal.mjs.
+  {
+    id: 'frozen-clock',
+    origin: 'second-island',
+    breaks: "a read ignores the cursor's valid time and answers at the last lived minute instead",
+    kind: 'runtime',
+    hookSites: ['src/world/bitemporal.js'],
+    instrument: 'bitemporal',
+    mustName: ['FAILED CHECK', 'history-is-not-the-present', 'fixture.status'],
+    inverted: false,
+    blindSpot: null,
+    proven: true,
+    why: "The first build's exact bug, made injectable: a departure board followed the projected "
+      + 'clock while the figure beside it stayed frozen at the last lived tick, and neither panel '
+      + 'was wrong on its own terms. Four checks fail under it, and the first one names the read '
+      + 'that went wrong rather than the store in general.'
+  },
+  {
+    id: 'stale-wins',
+    origin: 'second-island',
+    breaks: 'the simulation rung wins in live mode against a stale official observation',
+    kind: 'runtime',
+    hookSites: ['src/world/ladder.js'],
+    instrument: 'bitemporal',
+    mustName: ['FAILED CHECK', 'live-refuses-the-bottom-rung', 'simulation'],
+    inverted: false,
+    blindSpot: null,
+    proven: true,
+    why: 'The founding prompt says the bottom rung never wins in live mode and that the honest '
+      + 'answer to a stale feed is not known, dated. Under this fault freshness outranks the '
+      + "ladder, so the twin's own simulation answers a live question that a stale official "
+      + 'observation should have answered, which is the shape of the first build\'s synthetic '
+      + 'weather standing beside a free real feed with nothing on screen saying which was which.'
+  },
+  {
+    id: 'correction-overwrites',
+    origin: 'second-island',
+    breaks: 'a correction replaces the old belief in its slot instead of opening a new one',
+    kind: 'runtime',
+    hookSites: ['src/world/bitemporal.js'],
+    instrument: 'bitemporal',
+    mustName: [
+      'FAILED CHECK',
+      'a-correction-closes-the-old-belief-and-opens-a-new-one',
+      'the-timeline-holds-every-belief-in-order',
+      'closed 0 beliefs'
+    ],
+    inverted: false,
+    blindSpot: null,
+    proven: true,
+    why: 'The write half of the spine, which had no fault. frozen-clock breaks a read and stale-wins '
+      + 'breaks the ladder, and until this row nothing had been watched breaking the claim that a '
+      + 'correction is a new belief rather than an edit. That claim is the whole reason the second '
+      + 'time axis exists: a store that overwrites on correction can no longer answer what a past '
+      + 'decision could see. Four checks fail under it. One does not, and that is worth knowing: '
+      + 'nothing-is-overwritten holds a reference captured before the correction and still reads the '
+      + 'old value, so it proves the stored object is not mutated and does not prove the store kept '
+      + 'the belief. the-timeline-holds-every-belief-in-order is the check that sees this fault, and '
+      + 'it names the missing row.'
+  },
+
+  // ---------------------------------------------------------------------- the derived data lane
+  //
+  // Stage 2 downloaded real ground and derived packs from it, and this wave commits none of it: the
+  // ODbL share-alike question against LICENCE.md is open, board note 007. Two rows, both owned by
+  // tools/gate/derived.mjs, which arrived with them.
+  {
+    id: 'unprovenanced-derive',
+    origin: 'second-island',
+    breaks: 'a connector emits a derived record without the eight provenance fields',
+    kind: 'tree',
+    hookSites: ['ingest-inbox/derived/fault-probe-pack.json'],
+    instrument: 'gate/derived',
+    mustName: [
+      'derived/unprovenanced',
+      'ingest-inbox/derived/fault-probe-pack.json',
+      'fault-probe-unprovenanced',
+      'missing validFrom',
+      'missing recordedAt'
+    ],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      write(root, 'ingest-inbox/derived/fault-probe-pack.json', JSON.stringify({
+        pack: 'fault-probe',
+        version: '0.1.0',
+        about: 'Planted by tools/faults.mjs inside a throwaway copy under out/. It is not a pack of '
+          + 'anything, no figure in it describes this island, and its geometry is two zeroes.',
+        count: 2,
+        features: [
+          probeRecord(1),
+          {
+            id: 'fault-probe-unprovenanced',
+            kind: 'building',
+            outline: PROBE_OUTLINE,
+            source: 'osm-overpass',
+            confidence: 'medium'
+          }
+        ]
+      }, null, 2) + '\n');
+    },
+    proven: true,
+    why: 'The row is honest about what it proves and what it does not. gate/derived reads the pack '
+      + 'the connector wrote, in the directory the connector writes to, so what is watched is the '
+      + 'artefact rather than the act of emitting it. Running a connector inside the selftest would '
+      + 'mean carrying its raw response, tens of megabytes of gitignored bytes, through a connector '
+      + 'run in every copy of the repository this file makes. The planted record carries an id, a '
+      + 'source and a confidence and nothing else, which is the shape a connector actually produces '
+      + 'when one code path forgets to spread the provenance in: never nothing, always some of it.'
+  },
+  {
+    id: 'derived-committed',
+    origin: 'second-island',
+    breaks: 'a derived pack appears under data/ instead of ingest-inbox/derived/',
+    kind: 'tree',
+    hookSites: ['data/osm-buildings-fault-probe.json'],
+    instrument: 'gate/derived',
+    mustName: [
+      'derived/committed',
+      'data/osm-buildings-fault-probe.json',
+      'connector pack name',
+      'ingest-inbox provenance',
+      'self declared not committable',
+      'bulk feature set'
+    ],
+    inverted: false,
+    blindSpot: null,
+    apply(root) {
+      const features = [];
+      for (let i = 0; i < 60; i++) features.push(probeRecord(i));
+      write(root, 'data/osm-buildings-fault-probe.json', JSON.stringify({
+        pack: CONNECTOR_PACK_NAME,
+        version: '0.1.0',
+        committable: false,
+        about: 'Planted by tools/faults.mjs inside a throwaway copy under out/, to be a derived pack '
+          + 'sitting where a derived pack may not sit. No figure in it describes this island and its '
+          + 'geometry is two zeroes.',
+        rawFile: 'ingest-inbox/osm/fault-probe-raw.json',
+        count: features.length,
+        buildings: features
+      }, null, 2) + '\n');
+    },
+    proven: true,
+    why: 'Every record in the planted pack passes gate/provenance, on purpose. A probe that also '
+      + 'broke provenance would go green on the wrong instrument and prove nothing about this one. '
+      + 'All four marks are planted in the one file and mustName asks for all four by name, so the '
+      + 'row fails if any branch of the rule stops firing. The rule stands down by itself when board '
+      + "note 007 reads resolved, which is the owner's decision to make and not this registry's."
   }
 ];
 
