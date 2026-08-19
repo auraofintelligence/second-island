@@ -189,3 +189,51 @@ export function removalImpliedBy({ boreM, metresPerWeek, hoursPerWeek = 168 }) {
   const mPerHour = metresPerWeek / hoursPerWeek;
   return { boreM, metresPerWeek, hoursPerWeek, m3PerHour: mPerHour * loose, m3PerWeek: metresPerWeek * loose };
 }
+
+/**
+ * Buoyancy, which is what "it's all wet sand" actually implies for the structure.
+ *
+ * The owner, 19 August 2026: "the island is an aquifer lens on the great artesian basin edge. its
+ * all wet sand."
+ *
+ * So saturation is not an unknown to be ranged over. Below the lens surface it is one, everywhere.
+ * That removes a variable and introduces a larger one: a sealed tube below a water table displaces
+ * water, and the pore pressure pushes up on it. If the lining plus its contents weigh less than the
+ * water they displace, the tunnel wants to rise, and it wants to rise hardest where the cover is
+ * thinnest.
+ *
+ * Uplift goes as the outer diameter squared. The lining that resists it is an annulus and goes
+ * roughly as the diameter. So the ratio of uplift to the lining's own weight WORSENS with size:
+ * 1.36 at a 1.5 m bore and 3.79 at 5 m, on a 0.15 m lining. The small bore wins here too, and it
+ * wins hard, because 679 kg a metre of ballast is a track slab and 16 tonnes a metre is not.
+ */
+export function buoyancyPerMetre({ boreM, liningThicknessM, liningDensity_kg_per_m3, contentsMass_kg_per_m = 0 }) {
+  const g = 9.80665;
+  const rOuter = boreM / 2 + liningThicknessM;
+  const rInner = boreM / 2;
+  const displacedM3PerM = Math.PI * rOuter ** 2;
+  const liningAreaM2 = Math.PI * (rOuter ** 2 - rInner ** 2);
+
+  const upliftMass = displacedM3PerM * PHYSICS.densityWater_kg_per_m3;
+  const liningMass = liningAreaM2 * liningDensity_kg_per_m3;
+  const netMass = upliftMass - liningMass - contentsMass_kg_per_m;
+
+  return {
+    boreM, liningThicknessM,
+    outerDiameterM: rOuter * 2,
+    displacedM3PerM,
+    upliftForce_kN_per_m: upliftMass * g / 1000,
+    liningWeight_kN_per_m: liningMass * g / 1000,
+    contentsWeight_kN_per_m: contentsMass_kg_per_m * g / 1000,
+    netUplift_kN_per_m: netMass * g / 1000,
+    floats: netMass > 0,
+    // The mass a metre of tunnel would need to carry, or the friction and cover it would need to
+    // mobilise, to stop rising. Sand cover above the crown resists through its submerged weight and
+    // through friction on the failure surfaces, neither of which is computed here.
+    ballastNeeded_kg_per_m: Math.max(0, netMass),
+    note: 'Resisting uplift is done with cover, with ballast, or with anchors. Cover is free and the '
+      + 'other two are not, so buoyancy is an argument for depth. How much cover is enough is a '
+      + 'geotechnical question and depends on the submerged unit weight and friction angle of this '
+      + 'island sand, neither of which is in this repository.'
+  };
+}

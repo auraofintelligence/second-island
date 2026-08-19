@@ -7,7 +7,7 @@
 // advance rate. Where an input belongs to this island and is not in the repository, it is reported
 // as unknown rather than given a number.
 
-import { PHYSICS, UNKNOWN_SITE_INPUTS, wallPerMetre, freezeEnergyPerMetre, advance, removalImpliedBy } from '../src/world/ground.js';
+import { PHYSICS, UNKNOWN_SITE_INPUTS, wallPerMetre, freezeEnergyPerMetre, advance, removalImpliedBy, buoyancyPerMetre } from '../src/world/ground.js';
 import { BORE_BANDS, SANDWORM } from '../src/world/tunnels.js';
 
 const args = process.argv.slice(2);
@@ -71,3 +71,25 @@ console.log('\n  Groundwater velocity is the one that can defeat a freeze outrig
 console.log('  carries heat in faster than the plant takes it out, and the ring never closes.');
 console.log('  Sandworm names groundwater as the enabling condition of the whole design, heat sink');
 console.log('  and supply and shielding. It is also the thing that makes the ground want to close.');
+
+console.log('\nAND IT ALL FLOATS. The island is an aquifer lens, so saturation is not a variable.\n');
+console.log('  0.15 m lining at 2400 kg/m3, empty tube, below the water table\n');
+console.log('  bore m'.padEnd(9) + 'outer m'.padStart(9) + 'uplift kN/m'.padStart(13) + 'lining kN/m'.padStart(13) + 'net kN/m'.padStart(11) + '   uplift / lining' + '   ballast kg/m');
+for (const b of BORE_BANDS) {
+  const x = buoyancyPerMetre({ boreM: b.m, liningThicknessM: 0.15, liningDensity_kg_per_m3: 2400 });
+  console.log('  ' + String(b.m).padEnd(7) + x.outerDiameterM.toFixed(2).padStart(9)
+    + x.upliftForce_kN_per_m.toFixed(1).padStart(13) + x.liningWeight_kN_per_m.toFixed(1).padStart(13)
+    + x.netUplift_kN_per_m.toFixed(1).padStart(11)
+    + (x.upliftForce_kN_per_m / x.liningWeight_kN_per_m).toFixed(2).padStart(18)
+    + Math.round(x.ballastNeeded_kg_per_m).toLocaleString().padStart(16));
+}
+console.log('\n  Every bore floats, and it gets worse with size rather than better. Uplift goes as the');
+console.log('  outer diameter squared and the lining that resists it goes as the diameter, so the');
+console.log('  ratio worsens from 1.36 at 1.5 m to 3.79 at 5 m. 679 kg a metre of ballast is a track');
+console.log('  slab. 16 tonnes a metre is a structural problem.');
+console.log('\n  That leaves no dimension in this model where a larger bore is better, except carrying');
+console.log('  plant that will not otherwise fit. Removal advantage as the square of the bore, lining');
+console.log('  advantage as the bore, buoyancy as the square against it. Small wins three times.');
+console.log('\n  Not included: the submerged weight and friction of the sand above the crown, which is');
+console.log('  what actually holds a tunnel down. That is this island\'s geotechnics and it is the');
+console.log('  gap the whole model now has, in exactly the shape of a bore log.');
