@@ -49,9 +49,21 @@ enforces that in code, not only in prose.
 This is a work in progress. It is not a product, and it does not claim to be better than anything,
 including its predecessor, until the probes say so.
 
+## Live
+
+The page is at [auraofintelligence.github.io/second-island](https://auraofintelligence.github.io/second-island/)
+and the repository is [github.com/auraofintelligence/second-island](https://github.com/auraofintelligence/second-island).
+What the page shows is what the instruments have proven, nothing more: the calibration scene, the
+island clock, the sun, a tide that says it does not know its own height, and the crossings.
+
 ## Acknowledgement of Country
 
 Minjerribah is Quandamooka Country. This project acknowledges the Quandamooka People as the
 Traditional Owners of Minjerribah and of the lands and waters of Moreton Bay, and pays respect to
 Elders past and present. This is a simulation built from public records. It is not a cultural work
 and it does not speak for the Quandamooka People. QYAC has not seen this project.
+
+---
+
+*Luke Catalyst Nathan Hayes with Claude (Anthropic), August 2026.*
+*Minjerribah, Quandamooka Country.*
