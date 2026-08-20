@@ -329,9 +329,7 @@ function panelSpecs() {
         + 'takes people, so the walk-on question is almost always yes and the car question is the '
         + 'one worth asking. Everything on this page is the printed timetable for a '
         + v.crossings.weekdayName + '. It is not a live position report and no boat here is being '
-        + 'tracked. The time above is the minute these answers were worked out for, which is the '
-        + 'minute that has just finished. The island clock panel further down shows the minute now '
-        + 'starting, so the two are one minute apart on purpose rather than by accident.',
+        + 'tracked. The time above is the minute these answers were worked out for.',
       rows: [
         {
           id: 'crossing-now-time',
@@ -564,9 +562,7 @@ function panelSpecs() {
         + 'four Gold Cats Flyer departures state that they stop on one. SeaLink adds vehicle '
         + 'sailings that appear only on its booking page. The school holiday timetable is a '
         + 'different timetable and no source here carries it. Neither passenger operator publishes '
-        + 'how long the crossing takes, which is the cheapest missing number in this whole build. '
-        + 'The water level line is the same answer the tide panel further down shows, read through '
-        + 'the same source ladder at the same moment. It is one absence shown twice, not two.',
+        + 'how long the crossing takes.',
       rows: [
         {
           id: 'unknown-water-level',
@@ -802,9 +798,9 @@ export function createCrossingsView(mount, opts = {}) {
   const joinLine = el('p', { class: 'note xv-attribution' }, [
     'Matching a bus stop to a jetty is a judgement, and this is it. '
       + STOP_FOR_LANDING.map((j) => j.why).join(' ')
-      + ' The walk from the stop to the boat is not measured anywhere in this build, so a bus that '
-      + 'gets in one minute before a sailing is reported as one minute before and not as a '
-      + 'connection you would make.'
+      + ' The walk from the stop to the boat is not measured here, so a bus that gets in one '
+      + 'minute before a sailing is reported as one minute before and not as a connection you '
+      + 'would make.'
   ]);
   mount.appendChild(joinLine);
 
@@ -862,30 +858,32 @@ export function createCrossingsView(mount, opts = {}) {
         node.textContent = typeof spec.note === 'function' ? spec.note(v) : (spec.note || '');
       }
 
-      // The view's own cross-check, printed rather than assumed. The crossings system reports how
-      // long it is until the next departure off the island for each class, and this page picks the
-      // same departure out of its per-service answers. If those two ever disagree the page says so
-      // on itself instead of quietly showing the second one.
+      // The view's own cross-check, run every frame and silent when it holds. The simulation
+      // reports how long it is until the next departure off the island for each class, and this
+      // page picks the same departure out of its per-service answers. If those two ever disagree
+      // the page says so on itself instead of quietly showing the second one. The clean state
+      // prints nothing: a person reading a noticeboard does not need it to narrate its own audit,
+      // and the disagreement line is the one that matters.
       const state = view.crossings;
       const foot = nextOffIsland(state, v.serviceIdsFor(PASSENGERS));
       const road = nextOffIsland(state, v.serviceIdsFor(VEHICLES));
       const drift = [];
       if (view.answeredAt && view.answeredAt.minuteOfDay !== state.minuteOfDay) {
         drift.push('the minute named at the top of this page is ' + hhmm(view.answeredAt.minuteOfDay)
-          + ' and the crossings system last answered for ' + hhmm(state.minuteOfDay));
+          + ' and the timetable answers were worked out for ' + hhmm(state.minuteOfDay));
       }
       if (foot && foot.minutesUntil !== state.minutesUntilNextPersonOffIsland) {
         drift.push('the next walk-on departure this page shows is ' + saidAsDuration(foot.minutesUntil)
-          + ' away and the crossings system says ' + saidAsDuration(state.minutesUntilNextPersonOffIsland));
+          + ' away and the timetable answers say ' + saidAsDuration(state.minutesUntilNextPersonOffIsland));
       }
       if (road && road.minutesUntil !== state.minutesUntilNextVehicleOffIsland) {
         drift.push('the next vehicle departure this page shows is ' + saidAsDuration(road.minutesUntil)
-          + ' away and the crossings system says ' + saidAsDuration(state.minutesUntilNextVehicleOffIsland));
+          + ' away and the timetable answers say ' + saidAsDuration(state.minutesUntilNextVehicleOffIsland));
       }
       consistency.textContent = drift.length
-        ? 'This page disagrees with the system it reads from, so believe neither: ' + drift.join('; ') + '.'
-        : 'Checked this frame: the times on this page are the same times the crossings system reports '
-          + 'for the next departure off the island in each class.';
+        ? 'This page disagrees with the timetable data behind it, so trust neither until it is '
+          + 'fixed: ' + drift.join('; ') + '.'
+        : '';
     }
   };
 }

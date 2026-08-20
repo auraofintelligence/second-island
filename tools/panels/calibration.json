@@ -1,9 +1,9 @@
 {
-  "_what": "The declared baseline for the panels on index.html: what tools/scenes/calibration.json is to the picture, this is to the interface. tools/uiprobe.mjs reads it with --expect.",
-  "_why": "The four contract rules in tools/uiprobe.mjs cannot see a renamed panel. A panel that changes its name still has a role, a name, a citation and a register, so it is honest in every respect except being different, and every rule passes. Only a baseline declared outside the page catches that, which is why this file is written by hand from src/ui/panel.js and index.html rather than generated from a probe. A baseline generated from a probe agrees with whatever the page happened to say that day, which is not a check.",
+  "_what": "The declared baseline for the bench panels on lab.html: what tools/scenes/calibration.json is to the picture, this is to the interface. tools/uiprobe.mjs reads it with --expect. The panels lived on index.html until 20 August 2026, when the bench moved to lab.html and this file moved with it. The front page has its own baseline, tools/panels/front.json.",
+  "_why": "The four contract rules in tools/uiprobe.mjs cannot see a renamed panel. A panel that changes its name still has a role, a name, a citation and a register, so it is honest in every respect except being different, and every rule passes. Only a baseline declared outside the page catches that, which is why this file is written by hand from src/ui/panel.js and lab.html rather than generated from a probe. A baseline generated from a probe agrees with whatever the page happened to say that day, which is not a check.",
   "_maintaining": "When a panel is deliberately renamed, this file is edited in the same commit as src/ui/panel.js. If the two ever disagree without a person deciding they should, the instrument is doing its job. The values list carries id, prov and register, and deliberately not text: the numbers change every tick and the citation does not.",
   "name": "calibration",
-  "page": "index.html",
+  "page": "lab.html",
   "panels": [
     {
       "id": "country",

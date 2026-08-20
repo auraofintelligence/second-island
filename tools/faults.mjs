@@ -399,8 +399,10 @@ export const FAULTS = [
 
   // ------------------------------------------------------------------------------ the renderer
   //
-  // The captures named below were taken by the agent that wrote this file, on 18 August 2026, by
-  // opening http://localhost:4281 with ?fault= set and calling the page's own ISLAND.shot and
+  // The captures named below were first taken on 18 August 2026 from the single page this build
+  // had then, and retaken on 20 August 2026 from http://localhost:4281/lab.html with ?fault= set,
+  // after the bench moved there and the front page became the page for a person. The method is the
+  // same: open the lab page and call its own ISLAND.shot and
   // ISLAND.probe. Each capture carries the fault it was taken under: the PNG through the page's
   // ISLAND.info() at the moment it was posted, and the probe JSON in its own `fault` field. They
   // live under shots/ and out/probes/, which are gitignored, so a fresh clone has no captures and
@@ -459,10 +461,11 @@ export const FAULTS = [
     inverted: false,
     blindSpot: null,
     proven: null,
-    why: 'Two 600 frame series posted by the page, one clean and one under the fault. The clean one '
-      + 'gives p99 0.265 ms; the faulted one gives p99 40.065 ms and a worst frame of 40.265 ms at '
-      + 'frame 58, with ten frames over budget exactly sixty apart. mustName asks for the frame '
-      + 'index because "the worst frame" without one is a number nobody can go and look at.'
+    why: 'Two 600 frame series posted by lab.html on 20 August 2026, one clean and one under the '
+      + 'fault. The clean one gives p99 0.385 ms; the faulted one gives p99 40.085 ms and a worst '
+      + 'frame of 40.64 ms at frame 58, with ten frames over budget exactly sixty apart. mustName '
+      + 'asks for the frame index because "the worst frame" without one is a number nobody can go '
+      + 'and look at.'
   },
 
   // ------------------------------------------------------------------------------ the interface

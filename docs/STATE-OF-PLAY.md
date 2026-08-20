@@ -4,7 +4,116 @@ Newest first. Each dated section is a snapshot and is not rewritten when a later
 
 ---
 
-## 19 August 2026, 22:18 island time: the crossings are measured, and the owner's ground truth is sealed
+## 20 August 2026: the front page is for people, the bench is at lab.html, and the instruments follow the bench
+
+Written by the wave 9 instrument repointing agent, after the front page split. The one thing this
+section is for: **the page split landed in wave 9, every instrument that drives a page now points
+at the page its target actually lives on, and the whole witness set was recaptured from the new
+pages rather than carried over from the old one.**
+
+### Why the split happened
+
+The owner looked at the live front page and asked what all the nonsense on it was. The page had
+been built as the stage 0 instrument bench and pushed live unchanged, so a visitor arriving at the
+site met a calibration checkerboard, a tick counter and paragraphs of the build explaining its own
+discipline to itself. His standing rule is that process narration never goes on a front page.
+Board note 037 carries the split itself; this section carries the instruments following it.
+
+- `index.html` is the page for a person: the name, one plain sentence, the Acknowledgement of
+  Country at load, and the everyday crossings answers. The provenance chips stay on every value.
+- `lab.html` is the bench, moved not deleted: the calibration scene, the island clock, the sun and
+  tide panels, the step controls, and the instrument narration.
+- `src/main.js` boots both pages from one world, decided by the markup. The lab carries the full
+  `ISLAND` surface; the front page carries probe, step, info and provenance, and answers shot and
+  bench with a refusal. Neither page's boot touches a POST sink, so GitHub Pages serves both.
+
+### What was repointed, and the three items board note 037 flagged are all closed
+
+- `tools/panels/calibration.json` now says its panels live on lab.html, in `page` and in its own
+  `_what` and `_why` lines. The panel declarations themselves did not change, because the bench
+  panels moved unrenamed, and a fresh lab capture passes against them.
+- `tools/panels/front.json` is NEW: a declared baseline for the front page's eight panels and 28
+  values, written by hand from `src/ui/crossings-view.js` and `index.html`. Until it existed a
+  quietly renamed panel on the front page was invisible to every instrument. Rows whose citation
+  is honestly dynamic, meaning the record of whichever sailing or bus call answers at that minute,
+  omit `prov` in the baseline and pin `register`; every static citation is pinned.
+- `tools/uicompare.mjs` now tells a capture session to open `http://localhost:4281/lab.html` for
+  the bench and names the front page as a second capture target.
+- `tools/selftest.mjs` writes the lab URL into the generated `docs/JURISDICTION.md` footer, and the
+  regenerated file on disk carries it.
+- `tools/faults.mjs` records that the browser evidence was retaken from lab.html on 20 August 2026,
+  and the hitch row's `why` carries the fresh capture's numbers.
+- `tools/gate/crossings.mjs` SCAN_FILES is now `['index.html', 'lab.html']`, so the lab page is
+  inside the two-crossings rule's scan set. It carries no crossing figures today; now that is
+  checked rather than assumed.
+- `tools/faults.mjs` hookSites needed no change: the fault hooks live in `src/render/calibration.js`
+  and `src/ui/panel.js`, which moved pages without moving files, and `gate/instruments` agrees.
+
+### The witness set, recaptured from the running pages on 20 August 2026
+
+Every recorded browser capture the selftest points at was retaken from `lab.html` on 4281, not
+carried over from the old single page: `shots/calibration.png`, `shots/selftest-healthy-t0.png`,
+`shots/selftest-healthy-t720.png`, `shots/selftest-blank-render.png`, `shots/selftest-stale-a.png`,
+`shots/selftest-stale-b.png`, `shots/selftest-ui-text-change.png`, `out/probes/calibration.json`,
+`out/probes/selftest-healthy.json`, the three faulted probes, and both bench series. Each was
+verified with the instrument that owns it before the selftest ran:
+
+    node tools/shot.mjs --assert calibration                        PASS: 6 of 6 samples
+    node tools/shot.mjs --moved calibration <healthy t0> <t720>     PASS: the tick swatch differs
+                                                                    between the two frames
+    <blank-render shot>                                             FAIL: 5 of 6 wrong, every failing
+                                                                    sample holds the background colour
+    <stale pair>                                                    FAIL: tick-swatch-centre identical,
+                                                                    byte for byte the same frame
+    <ui-text-change shot>                                           PASS, as the registry requires
+    node tools/uiprobe.mjs --assert calibration --expect tools/panels/calibration.json
+                                                                    PASS: 10 rules over 5 panels
+    node tools/uiprobe.mjs --assert front --expect tools/panels/front.json
+                                                                    PASS: 10 rules over 8 panels,
+                                                                    28 values, at tick 1081 and again
+                                                                    at tick 360, two different minutes
+    node tools/bench.mjs --assert --file out/probes/selftest-bench-healthy.json
+                                                                    PASS: p99 0.385 ms
+    node tools/bench.mjs --assert --file out/probes/selftest-bench-hitch.json
+                                                                    FAIL: worst 40.64 ms at frame 58,
+                                                                    ten frames over budget, sixty apart
+
+The second witness was retaken too: `out/probes/calibration.axtree.json` is now a read_page capture
+of lab.html at tick 720, and `node tools/uicompare.mjs --assert calibration` reads PASS, five panel
+names agreeing, with the two advisory landmarks it always reports on this page, the scene section
+and the footer, neither of which carries a data value.
+
+### The suite, run on 20 August 2026 after the repointing
+
+    node tools/gate.mjs                          PASS: 0 blocking, 15 advisory, all pre-existing
+    node tools/check-island.mjs                  all 18 checks passed
+    node tools/check-crossings.mjs               all 40 checks passed
+    node tools/determinism.mjs --ticks 2000      PASS, 21 checkpoints, 4 hashes identical
+    node tools/selftest.mjs                      PASS: 33 of 33 rows green, 0 not proven,
+                                                 0 missed or caught for the wrong reason
+                                                 wrote docs/JURISDICTION.md
+                                                 git status: unchanged apart from that file
+
+The `acknowledgement-present` rule is green on `index.html`, where it looks.
+
+### What this section does not claim
+
+- **The browser rows still depend on captures that are not in git.** Nothing about the split
+  changes that. A fresh clone reports those rows not proven until somebody opens
+  `http://localhost:4281/lab.html` and posts captures again, and the regenerated
+  `docs/JURISDICTION.md` says so with the right URL now.
+- **The front baseline pins what is honestly pinnable and no more.** Ten of its 28 values omit
+  `prov` because the citation is the record of whichever sailing or bus call answers at that
+  minute, which is the page being right, not the baseline being lax. A renamed panel, a dropped
+  value, a changed register or a drifted static citation all fail it; a dynamic citation swapping
+  between two real sailing records does not, and cannot honestly be made to.
+- **The non-owning `caught` cells in the fresh matrix are the same three as the 19 August run**:
+  `nondeterminism` under determinism with shuffle, and `fixture-throws` under both determinism
+  columns. Structural, not flakes. Two headless flakes during the run were retried once, passed,
+  and are printed in the run log.
+- **uicompare still cannot settle accessible names.** The fresh capture carries the same limits as
+  the old one, written in the file itself.
+- **Nothing here is committed or pushed.** No agent in this wave runs a state changing git command.
 
 Written by the wave 6 fault registry agent, at the end of the wave that turned the owner's crossing
 timetables into a pack, a system and a check, and that wired the record store into the world. The one

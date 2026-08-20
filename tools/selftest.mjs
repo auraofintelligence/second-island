@@ -612,7 +612,7 @@ function jurisdiction(rows, meta) {
   L.push('- **The browser rows depend on captures that are not in git.** `shot`, `bench` and');
   L.push('  `uiprobe` cannot open a page. They are pointed at PNGs and JSON a browser session posted');
   L.push('  to `shots/` and `out/probes/`, both of which are gitignored. In a fresh clone those rows');
-  L.push('  report `not proven` until somebody opens `http://localhost:4281` with `?fault=<id>` and');
+  L.push('  report `not proven` until somebody opens `http://localhost:4281/lab.html` with `?fault=<id>` and');
   L.push('  calls `ISLAND.shot`, `ISLAND.probe` or `ISLAND.bench` again. That is honest rather than');
   L.push('  convenient: no Node script in this repository can open a page, and a matrix that went');
   L.push('  green on a machine with no captures would be lying.');

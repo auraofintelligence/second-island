@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>second-island: the lab</title>
+<style>
+  :root {
+    --ink: #e8e6e1;
+    --dim: #9a978f;
+    --bg: #16181c;
+    --panel: #1d2026;
+    --line: #2c3038;
+    --known: #7fc08a;
+    --modelled: #8ab4d8;
+    --proposed: #d0be7a;
+    --contributed: #c79bd4;
+    --absent: #d08a7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 1.5rem 1.25rem 4rem;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 74rem; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 0 0 .2rem; letter-spacing: .01em; }
+  h2 { font-size: .95rem; margin: 0 0 .5rem; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); }
+  h3 { font-size: .95rem; margin: 0 0 .5rem; letter-spacing: .02em; }
+  p { margin: .55rem 0; }
+  a { color: #9cc4e4; }
+  .tagline { color: var(--dim); margin: 0 0 1.25rem; }
+  .note { color: var(--dim); font-size: .85rem; }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .88em; color: #cfe3d6; }
+
+  .country {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--known);
+    background: var(--panel);
+    border-radius: 6px;
+    padding: .9rem 1.1rem;
+    margin: 0 0 1.5rem;
+    max-width: 60rem;
+  }
+  .country p.acknowledgement { margin: .35rem 0 .5rem; max-width: 54rem; }
+
+  .layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .stage { flex: 0 0 auto; }
+  .stage canvas {
+    display: block;
+    width: 512px;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    image-rendering: pixelated;
+    background: #18181a;
+  }
+  .panels { flex: 1 1 22rem; min-width: 20rem; display: flex; flex-direction: column; gap: 1rem; }
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 6px;
+    padding: .85rem 1rem;
+  }
+  .rows { margin: 0; }
+  .row { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  dt { color: var(--dim); font-size: .88rem; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .value { font-weight: 600; }
+  .marker {
+    color: var(--absent);
+    border: 1px dashed var(--absent);
+    border-radius: 3px;
+    padding: 0 .3rem;
+    font-weight: 600;
+  }
+  .badge {
+    display: inline-block;
+    margin-left: .5rem;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    padding: .05rem .4rem;
+    border-radius: 3px;
+    vertical-align: .08em;
+  }
+  .register-known { color: var(--known); border: 1px solid var(--known); }
+  .register-modelled { color: var(--modelled); border: 1px dashed var(--modelled); }
+  .register-proposed { color: var(--proposed); border: 1px dotted var(--proposed); }
+  .register-contributed { color: var(--contributed); border: 1px double var(--contributed); }
+
+  .buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+  button {
+    font: inherit;
+    font-size: .85rem;
+    color: var(--ink);
+    background: #262a31;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .3rem .6rem;
+    cursor: pointer;
+  }
+  button:hover { background: #2f343d; }
+  button:focus-visible { outline: 2px solid var(--modelled); outline-offset: 2px; }
+
+  .banner {
+    background: #47231d;
+    border: 1px solid var(--absent);
+    color: #ffd9d0;
+    border-radius: 4px;
+    padding: .6rem .9rem;
+    margin: 0 0 1rem;
+    font-weight: 600;
+  }
+  .banner[hidden] { display: none; }
+  footer { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p id="fault-banner" class="banner" hidden></p>
+  <p id="boot-error" class="banner" hidden></p>
+
+  <h1>second-island: the lab</h1>
+  <p class="tagline">
+    The instrument bench for the living model of Minjerribah, North Stradbroke Island. This page is
+    stage 0: a calibration target, an island clock, and the smallest interface that can be checked
+    by a program. The page for a person arriving is <a href="./">the front page</a>.
+  </p>
+
+  <section class="country" id="country" data-panel="country" role="region" aria-labelledby="country-name">
+    <h2 id="country-name">Quandamooka Country</h2>
+    <!--
+      The next line is the acknowledgement wording from data/lore.json, at
+      acknowledgement.game_wording.long.text. It appears at load on this page and on the front
+      page, because the pack forbids putting it behind a menu. It must stay on a single line:
+      tools/gate/lore.mjs checks that the pack's wording appears verbatim, and a wrapped line is
+      not verbatim.
+    -->
+    <p class="acknowledgement" id="value-acknowledgement" data-value="acknowledgement" data-prov="lore-acknowledgement" data-register="known">Minjerribah is Quandamooka Country. This project acknowledges the Quandamooka People as the Traditional Owners of Minjerribah and of the lands and waters of Moreton Bay, and pays respect to Elders past and present. QYAC, the Quandamooka Yoolooburrabee Aboriginal Corporation, holds and manages the Quandamooka People's native title rights and interests. This is a simulation built from public records. It is not a cultural work and it does not speak for the Quandamooka People.</p>
+    <p class="note" id="acknowledgement-check">Checking this wording against <code>data/lore.json</code>.</p>
+  </section>
+
+  <div class="layout">
+    <section class="stage" aria-labelledby="stage-name">
+      <h2 id="stage-name">The calibration scene</h2>
+      <canvas id="stage" width="512" height="512" role="img"
+        aria-label="The calibration scene: four solid colour quadrants on a dark ground, with a pale plate at the bottom holding a swatch whose colour encodes the simulation tick. It carries no island data."></canvas>
+      <p class="note">
+        Flat rectangles on purpose. A calibration target has to be checkable to the pixel by a
+        program, and geometry drawn from island data cannot be, because then the test would be
+        testing the data. Drawn from <code>tools/scenes/calibration.json</code>, which is also what
+        <code>tools/shot.mjs</code> checks the picture against.
+      </p>
+      <p class="note" id="render-path">Choosing a render path.</p>
+    </section>
+
+    <div class="panels" id="panels">
+      <p class="note">Building the panels.</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="note">
+      Nothing on this page is marked done that was not verified in the running artefact. The tide
+      shows a marker and a date because <code>data/tide.json</code> carries no harmonic constituent
+      table: an absence that says so is worth more than a curve that looks right.
+    </p>
+    <p class="note">
+      Instruments: <code>node tools/shot.mjs --assert calibration</code> checks the picture,
+      <code>ISLAND.probe('calibration')</code> reports the interface, and the two are separate
+      witnesses because a screenshot structurally cannot contain a panel.
+    </p>
+  </footer>
+
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

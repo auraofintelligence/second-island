@@ -42,8 +42,10 @@
 // baseline of panel names, roles, value ids, citations and registers, which catches a changed panel
 // name. It cannot catch a changed row label until src/ui/panel.js reports labels.
 //
-// The baseline for this build is tools/panels/calibration.json, written by hand from src/ui/panel.js
-// and index.html. It is what tools/scenes/calibration.json is to the picture. It is NOT applied
+// This build has two baselines, one per page: tools/panels/calibration.json, written by hand from
+// src/ui/panel.js and lab.html, and tools/panels/front.json, written by hand from
+// src/ui/crossings-view.js and index.html. Each is what tools/scenes/calibration.json is to the
+// picture. A baseline is NOT applied
 // unless --expect names it, because an instrument that silently applies an expectation is one
 // nobody can tell apart from an instrument that has none. A run without it says so in its output,
 // and tools/selftest.mjs is expected to pass it the way tools/faults.mjs passes args to headless:
@@ -146,7 +148,8 @@ function usage() {
     '  --list            the probes on disk',
     '  --probe <path>    a probe file somewhere other than out/probes/<name>.json',
     '  --expect <path>   also check the probe against a declared baseline of panels and citations.',
-    '                    This build has one: tools/panels/calibration.json. It is the only rule that',
+    '                    This build has two: tools/panels/calibration.json for lab.html and',
+    '                    tools/panels/front.json for the front page. It is the only rule that',
     '                    can see a renamed panel, and it is off unless it is named.',
     '  --json            machine readable output on stdout, nothing else',
     '',

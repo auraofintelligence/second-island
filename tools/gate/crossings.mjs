@@ -63,7 +63,7 @@ import path from 'node:path';
 export const id = 'crossings';
 
 const SCAN_DIRS = ['src', 'tools', 'data', 'docs'];
-const SCAN_FILES = ['index.html'];
+const SCAN_FILES = ['index.html', 'lab.html'];
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'out', 'shots', 'ingest-inbox']);
 const TEXT_EXT = new Set(['.js', '.mjs', '.cjs', '.json', '.geojson', '.md', '.txt', '.html', '.htm', '.css']);
 const MAX_BYTES = 8 * 1024 * 1024;

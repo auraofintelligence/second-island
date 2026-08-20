@@ -1,26 +1,36 @@
-// The page: one world, one renderer, one set of panels, and the API the instruments drive.
+// One boot for two pages, and the API the instruments drive.
 //
-// Everything an instrument needs from the running page arrives through `window.ISLAND`, and each
-// entry point exists because an instrument cannot do the job from outside:
+// index.html is the page for a person arriving: the acknowledgement of Country and the everyday
+// crossings view, nothing else. lab.html is the instrument bench: the calibration scene, the stage
+// 0 panels, the step controls. Both load this module. Which page this is is decided by what the
+// markup provides, not by a flag: a page with a #stage canvas gets the renderer and the bench
+// panels, a page with an #everyday mount gets the crossings view. Both run the same world, built
+// from the same packs, so a number on either page is computed by the simulation and never pasted.
+//
+// Everything an instrument needs from a running page arrives through `window.ISLAND`:
 //
 //   ISLAND.ready      a promise that resolves after the first frame, so a tool never measures a
 //                     page that has not drawn yet.
-//   ISLAND.info()     which render path is live, which fault is switched on, and where the world
-//                     is. The render path is a fact about this environment that guessing would
-//                     ruin, so it is reported by name and never inferred.
+//   ISLAND.info()     which render path is live (null on the front page, which draws no scene),
+//                     which fault is switched on, and where the world is.
 //   ISLAND.step(n)    advance the simulation and redraw. Nothing here runs by itself: a world that
 //                     advances on a wall clock cannot be compared with another run of itself.
-//   ISLAND.shot(name) render offscreen, encode a PNG in the page, and POST it to the server, which
-//                     writes shots/<name>.png. The browser pane in this environment does not
-//                     reliably composite frames, so nothing here asks the compositor for a picture.
 //   ISLAND.probe(name) walk the DOM and POST what is actually on the page to out/probes/<name>.json.
-//   ISLAND.bench(n)   render n frames and POST the per frame milliseconds. No average is computed
-//                     here, because docs/STAGE-0.md says the instrument reports p50, p95 and p99
-//                     and deliberately does not report an average.
+//                     Lives on both pages, so the interface probe can audit the front page too.
+//                     The default name is 'calibration' on the lab and 'front' on the front page,
+//                     so a probe of one page cannot quietly overwrite a probe of the other.
+//   ISLAND.shot(name) render the calibration scene offscreen, encode a PNG in the page, and POST
+//                     it to the server. Lab only: the front page draws no scene, and a shot of it
+//                     would be a picture of nothing. On the front page it answers with a refusal.
+//   ISLAND.bench(n)   render n frames and POST the per frame milliseconds. Lab only, same reason.
 //
-// The provenance index. Every number on this page cites the id of the thing it came from, and the
-// probe reports whether that id resolves. The index is built at load from three honest kinds of id
-// and nothing else:
+// The POST sinks exist only under tools/serve.mjs. On a static host such as GitHub Pages the
+// fetch comes back as an error body, post() returns { ok: false } and nothing on either page
+// depends on it having worked. That is deliberate and must stay true.
+//
+// The provenance index. Every number on either page cites the id of the thing it came from, and
+// the probe reports whether that id resolves. The index is built at load from three honest kinds
+// of id and nothing else:
 //
 //   1. source ids from data/_sources.json,
 //   2. record ids from the packs the world loaded, meaning objects that carry an id and all eight
@@ -43,12 +53,12 @@ import { createCrossingsView } from './ui/crossings-view.js';
 import { registerCrossings } from './systems/crossings.js';
 
 /**
- * The packs this page loads, which is stage 0's two plus the two the everyday view reads.
+ * The packs both pages load: stage 0's two plus the two the everyday view reads.
  *
  * data/crossings.json is the two operators' published timetables and the owner's ground truth of
- * 19 August 2026. data/transport-gtfs.json is TransLink's island bus feed. Both are needed here
- * rather than only in a tool, because the everyday view answers a question about right now and a
- * question about right now cannot be answered from a report somebody ran yesterday.
+ * 19 August 2026. data/transport-gtfs.json is TransLink's island bus feed. The lab page loads them
+ * too, even though it shows no crossings view, so that the two pages run one world rather than two
+ * near-copies whose numbers could drift apart.
  */
 const PAGE_PACKS = [...new Set([...STAGE_0_PACKS, 'crossings', 'transport-gtfs'])];
 
@@ -125,7 +135,8 @@ function buildProvenance(packs, sources) {
 }
 
 /**
- * The frame's worth of state the panels read. The renderer never sees this and never writes it.
+ * The frame's worth of state the bench panels read. The renderer never sees this and never writes
+ * it.
  *
  * The tide row carries `answer`, which is what the twin says when it is asked for `tide.heightM`
  * at this tick: resolved by src/world/island.js down the source ladder over the bitemporal store,
@@ -158,7 +169,7 @@ function view() {
 
 /**
  * The frame's worth of state the everyday crossings view reads. Kept apart from `view()` above so
- * that the stage 0 panels and the crossings panels cannot start reading each other's shapes by
+ * that the bench panels and the crossings panels cannot start reading each other's shapes by
  * accident, and so a reader can see exactly what the crossings view is allowed to see: the clock,
  * the crossings system's own answers, and the tide answer that already came down the source ladder.
  */
@@ -167,8 +178,8 @@ function crossingsView() {
   // A tick runs every system and then advances the clock by one, so after a step the crossings
   // system holds the answer for the minute that just finished while the clock has moved on to the
   // next one. Before the first step there has been no advance, so boot's answer is for tick zero.
-  // The crossings view shows this minute rather than the clock's, and says so, because one minute
-  // is the difference between "in one minute" and "it is going now".
+  // The crossings view shows this minute rather than the clock's, and says which minute it is,
+  // because one minute is the difference between "in one minute" and "it is going now".
   const tick = world.clock.tick;
   const answeredTick = tick === 0 ? 0 : tick - 1;
   return {
@@ -182,8 +193,8 @@ function crossingsView() {
 }
 
 function drawNow() {
-  renderer.draw({ tick: world.clock.tick });
-  panels.update(view());
+  if (renderer) renderer.draw({ tick: world.clock.tick });
+  if (panels) panels.update(view());
   if (everyday) everyday.update(crossingsView());
 }
 
@@ -229,7 +240,9 @@ async function post(path, body) {
 /**
  * Compare the acknowledgement on the page with the wording in the pack, and say which it is. The
  * gate checks the same thing from outside; this is the page checking itself, so a drift is visible
- * to whoever is looking at the page rather than only to whoever runs the gate.
+ * to whoever is looking at the page rather than only to whoever runs the gate. The check line
+ * exists on the lab page only: the check still protects the front page through the gate, and the
+ * front page does not narrate its own checks.
  */
 async function checkAcknowledgement() {
   const node = byId('value-acknowledgement');
@@ -260,8 +273,8 @@ async function checkAcknowledgement() {
  * that it does nothing at all the moment the proper wiring lands, because it asks the world whether
  * the system is already there before registering it.
  *
- * Until that day, one thing is true and is said out loud rather than left to be discovered: this
- * page runs a system that `node tools/headless.mjs` and `node tools/determinism.mjs` do not, because
+ * Until that day, one thing is true and is said out loud rather than left to be discovered: these
+ * pages run a system that `node tools/headless.mjs` and `node tools/determinism.mjs` do not, because
  * those build the island from STAGE_0_PACKS. `node tools/check-crossings.mjs` is the instrument that
  * covers the system in the meantime.
  */
@@ -281,35 +294,34 @@ async function boot() {
   registry = buildProvenance(world.packs, sources);
   index = [...new Set(registry.map((r) => r.id))].sort();
 
-  scene = await loadScene();
-  const canvas = byId('stage');
-  renderer = await createRenderer({ canvas, scene });
+  // The bench, on the page that carries a stage. The calibration scene and its panels are stage 0
+  // instruments: tools/shot.mjs checks the scene's pixels against tools/scenes/calibration.json,
+  // and the shot is taken from an offscreen canvas of its own.
+  const stage = byId('stage');
+  if (stage) {
+    scene = await loadScene();
+    renderer = await createRenderer({ canvas: stage, scene });
+    panels = createPanels(byId('panels'), {
+      onStep: (minutes) => {
+        world.step(minutes);
+        drawNow();
+      }
+    });
+  }
 
-  panels = createPanels(byId('panels'), {
-    onStep: (minutes) => {
-      world.step(minutes);
-      drawNow();
-    }
-  });
-
-  // The everyday view goes above the calibration scene and does not touch it. The scene is a stage 0
-  // instrument: tools/shot.mjs checks its pixels against tools/scenes/calibration.json, and the
-  // shot is taken from an offscreen canvas of its own, so nothing added to this page can move a
-  // sample point. Moving or restyling the visible canvas is still forbidden, and nothing here does.
-  const layout = document.querySelector('.layout');
-  const mount = document.createElement('div');
-  mount.id = 'everyday';
-  if (layout && layout.parentNode) layout.parentNode.insertBefore(mount, layout);
-  else document.querySelector('.wrap').appendChild(mount);
-  everyday = createCrossingsView(mount, {
-    packs: { crossings: world.packs.crossings, transport: world.packs['transport-gtfs'] }
-  });
+  // The everyday view, on the page that carries a mount for it.
+  const mount = byId('everyday');
+  if (mount) {
+    everyday = createCrossingsView(mount, {
+      packs: { crossings: world.packs.crossings, transport: world.packs['transport-gtfs'] }
+    });
+  }
 
   drawNow();
-  await renderer.flush();
+  if (renderer) await renderer.flush();
 
   const path = byId('render-path');
-  if (path) {
+  if (path && renderer) {
     const refused = renderer.notes.filter((n) => !n.ok)
       .map((n) => n.path + ' was not used: ' + n.why);
     path.textContent = 'Render path: ' + renderer.path + '. ' + renderer.detail + '.'
@@ -322,6 +334,11 @@ async function boot() {
 
 /** Assigned below, once the object it belongs to exists. Every method waits on it. */
 let ready = null;
+
+/** The default probe name for this page, so one page's probe cannot overwrite the other's. */
+function defaultProbeName() {
+  return renderer ? 'calibration' : 'front';
+}
 
 const ISLAND = {
   /** Resolves after the first frame has been drawn. Replaced with the real promise below. */
@@ -362,6 +379,13 @@ const ISLAND = {
   /** Render offscreen, encode a PNG here, and POST it to the server. Resolves with the reply. */
   async shot(name = 'calibration') {
     await ready;
+    if (!renderer) {
+      return {
+        ok: false,
+        why: 'this page draws no calibration scene, so there is nothing honest to photograph. '
+          + 'The scene and its shot live at lab.html.'
+      };
+    }
     const target = await shotRenderer();
     target.draw({ tick: world.clock.tick });
     await target.flush();
@@ -370,21 +394,23 @@ const ISLAND = {
   },
 
   /** Walk the DOM and POST what is on the page. Resolves with the reply. */
-  async probe(name = 'calibration') {
+  async probe(name = null) {
     await ready;
+    const chosen = name || defaultProbeName();
     const report = {
-      name,
+      name: chosen,
       tick: world.clock.tick,
-      renderPath: renderer.path,
+      renderPath: renderer ? renderer.path : null,
       fault: ACTIVE_FAULT || null,
       panels: probePanels(document, index),
       provenanceIndex: index
     };
-    return post('/__probe/' + encodeURIComponent(name), JSON.stringify(report, null, 2));
+    return post('/__probe/' + encodeURIComponent(chosen), JSON.stringify(report, null, 2));
   },
 
   /**
-   * Render n frames and POST the per frame milliseconds.
+   * Render n frames and POST the per frame milliseconds. Lab only, because it measures the
+   * calibration renderer and the front page does not have one.
    *
    * What a sample is, said plainly rather than left for someone to assume: the cost of building and
    * submitting one frame from this page, measured around the draw call. On the two GPU paths the
@@ -400,6 +426,13 @@ const ISLAND = {
    */
   async bench(frames = 600) {
     await ready;
+    if (!renderer) {
+      return {
+        ok: false,
+        why: 'this page draws no calibration scene, so a frame time here would measure nothing. '
+          + 'The bench lives at lab.html.'
+      };
+    }
     const n = Math.max(1, Math.floor(Number(frames) || 0));
     const samples = [];
     for (let i = 0; i < n; i++) {

@@ -17,7 +17,10 @@
 //
 //   1. Start the app server:            node tools/serve.mjs
 //      It serves the repository on 4281 and accepts the two sinks the page posts to.
-//   2. Open http://localhost:4281 in the browser pane and let it boot. Do not ask the pane for a
+//   2. Open http://localhost:4281/lab.html in the browser pane and let it boot. The bench, meaning
+//      the calibration scene and the stage 0 panels, lives there since 20 August 2026. The front
+//      page at http://localhost:4281/ is a second capture target: its probe is named front and its
+//      baseline is tools/panels/front.json. Do not ask the pane for a
 //      screenshot: it does not composite frames in this environment, which is the whole reason the
 //      page posts its own PNGs, and the pane's screenshot action times out after five seconds.
 //   3. Advance the world if you want a tick other than zero, from the console:  ISLAND.step(720)
@@ -29,7 +32,7 @@
 //   6. Save it to out/probes/<name>.axtree.json in the shape this tool reads:
 //
 //        {
-//          "what": "...", "capturedBy": "...", "url": "http://localhost:4281",
+//          "what": "...", "capturedBy": "...", "url": "http://localhost:4281/lab.html",
 //          "tick": 720, "renderPath": "webgpu", "fault": null,
 //          "limits": ["..."],
 //          "tree": ["region [ref_3]", " heading \"Island clock\" [ref_4]", ...]

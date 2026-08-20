@@ -1,0 +1,93 @@
+{
+  "_what": "The declared baseline for the panels on index.html, the front page: the acknowledgement panel and the seven everyday crossings panels. tools/uiprobe.mjs reads it with --expect against a probe named front.",
+  "_why": "The four contract rules in tools/uiprobe.mjs cannot see a renamed panel, and until this file the front page had no baseline at all, so a quietly renamed panel there was invisible to every instrument. Written by hand from src/ui/crossings-view.js and index.html rather than generated from a probe, for the same reason as tools/panels/calibration.json: a baseline generated from a probe agrees with whatever the page happened to say that day, which is not a check.",
+  "_maintaining": "When a panel or row is deliberately renamed, this file is edited in the same commit as src/ui/crossings-view.js or index.html. A value that omits prov does so because its citation is honestly dynamic: the row cites the record of whichever sailing, bus call or terminal answers at that minute, so pinning one id here would fail the page for being right at a different time. Every register is pinned, because no row changes register with the clock.",
+  "name": "front",
+  "page": "index.html",
+  "panels": [
+    {
+      "id": "country",
+      "role": "region",
+      "accessibleName": "Quandamooka Country",
+      "values": [
+        { "id": "acknowledgement", "prov": "lore-acknowledgement", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-now",
+      "role": "region",
+      "accessibleName": "Getting off the island right now",
+      "values": [
+        { "id": "crossing-now-time", "prov": "kernel-clock-epoch", "register": "modelled" },
+        { "id": "crossing-now-foot", "register": "known" },
+        { "id": "crossing-now-vehicle", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-foot",
+      "role": "region",
+      "accessibleName": "On foot: leaving the island",
+      "values": [
+        { "id": "foot-next", "register": "known" },
+        { "id": "foot-last", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-vehicle",
+      "role": "region",
+      "accessibleName": "With a car: getting your vehicle off the island",
+      "values": [
+        { "id": "vehicle-next", "register": "known" },
+        { "id": "vehicle-last", "register": "known" },
+        { "id": "vehicle-room", "prov": "booked-or-turn-up", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-gap",
+      "role": "region",
+      "accessibleName": "The hours a person has and a car does not",
+      "values": [
+        { "id": "gap-morning", "register": "known" },
+        { "id": "gap-evening", "register": "known" },
+        { "id": "gap-total", "prov": "sealink-vehicle-barge", "register": "known" },
+        { "id": "gap-now", "prov": "sealink-vehicle-barge", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-jetties",
+      "role": "region",
+      "accessibleName": "The two island jetties, and whether a bus meets the boat",
+      "values": [
+        { "id": "jetty-next-870029", "prov": "junner-street-dunwich", "register": "known" },
+        { "id": "jetty-bus-870029", "register": "known" },
+        { "id": "jetty-movements-870029", "prov": "junner-street-dunwich", "register": "known" },
+        { "id": "jetty-next-870027", "prov": "one-mile-dunwich", "register": "known" },
+        { "id": "jetty-bus-870027", "register": "known" },
+        { "id": "jetty-movements-870027", "prov": "one-mile-dunwich", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-services",
+      "role": "region",
+      "accessibleName": "Each service on its own",
+      "values": [
+        { "id": "service-next-sealink-vehicle-barge", "prov": "sealink-vehicle-barge", "register": "known" },
+        { "id": "service-next-sealink-passenger-ferry", "prov": "sealink-passenger-ferry", "register": "known" },
+        { "id": "service-next-gold-cats-flyer-passenger-ferry", "prov": "gold-cats-flyer-passenger-ferry", "register": "known" }
+      ]
+    },
+    {
+      "id": "crossing-unknowns",
+      "role": "region",
+      "accessibleName": "What this page cannot tell you",
+      "values": [
+        { "id": "unknown-water-level", "prov": "tide-table-status", "register": "modelled" },
+        { "id": "unknown-public-holiday", "prov": "public-holidays-are-not-fed", "register": "known" },
+        { "id": "unknown-extra-vehicle-sailings", "prov": "vehicle-timetable-is-a-base", "register": "known" },
+        { "id": "unknown-school-holidays", "prov": "school-holiday-timetable-variation", "register": "known" },
+        { "id": "unknown-passenger-crossing-time", "prov": "sealink-passenger-ferry", "register": "known" },
+        { "id": "unknown-red-times", "prov": "gold-cats-flyer-departure-sign", "register": "known" }
+      ]
+    }
+  ]
+}
