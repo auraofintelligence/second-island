@@ -1,5 +1,25 @@
 # second-island
 
+<!-- github-organisation:start -->
+
+## Project links and history
+
+- First substantive build: 18 August 2026.
+- GitHub repository: [second-island](https://github.com/auraofintelligence/second-island).
+- Public site: [visit the public site](https://auraofintelligence.github.io/second-island/).
+
+## Related public projects
+
+Each link below reflects an evidenced family, lineage or direct connection. This project has 3 relevant public connections.
+
+### Minjerribah digital-twin builds and explainers
+
+- [minjerribah-living-twin](https://github.com/auraofintelligence/minjerribah-living-twin) - [public page](https://auraofintelligence.github.io/minjerribah-living-twin/) - later build; minjerribah-living-twin is earlier, explicit cross-reference, ordered build lineage, shared named build family.
+- [straddie-digital-twin-builders](https://github.com/auraofintelligence/straddie-digital-twin-builders) - [public page](https://auraofintelligence.github.io/straddie-digital-twin-builders/) - explicit cross-reference, shared named build family.
+- [straddie-digital-twin-explainer](https://github.com/auraofintelligence/straddie-digital-twin-explainer) - [public page](https://auraofintelligence.github.io/straddie-digital-twin-explainer/) - explicit cross-reference, shared named build family.
+
+<!-- github-organisation:end -->
+
 The second build of a living digital twin of Minjerribah, North Stradbroke Island, Quandamooka
 Country. Started clean on 18 August 2026 from the lessons of the first build, which lives at
 `minjerribah-living-twin` and keeps running as the reference implementation.
